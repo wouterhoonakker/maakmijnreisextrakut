@@ -1,4 +1,4 @@
-import { NIVEAUS, kiesOmwegen, planUrl, pogingen, geocode, slechtste, kutLabel, duurTekst, naamVan, km } from "./kut.js";
+import { NIVEAUS, kiesOmwegen, planUrl, pogingen, geocode, slechtste, kutLabel, duurTekst, naamVan, km, euro, frikandellen } from "./kut.js";
 import { maakKaartje } from "./kaartje.js";
 import { haalWeer, weerTekst } from "./weer.js";
 import { briefTekst, maakBriefPlaatje } from "./brief.js";
@@ -330,6 +330,11 @@ function toon(r, { scroll = true } = {}) {
     ? `Normaal ben je er in ongeveer ${duurTekst(info.normaal)}. Wij hebben er <b>${duurTekst(extra)} extra</b> van gemaakt. Graag gedaan. · ${esc(dag)}`
     : `Ongeveer net zo snel als normaal. Sorry, harder kon niet. Probeer "Nog kutter". · ${esc(dag)}`;
 
+  const k = info.kosten;
+  $("r-kosten").innerHTML = k.extra >= 0.5
+    ? `💸 Kosten: <b>± ${euro(k.totaal)}</b> in plaats van ± ${euro(k.normaal)}. Dat is ${euro(k.extra)} extra, oftewel ${frikandellen(k.extra) === 1 ? "1 frikandel" : frikandellen(k.extra) + " frikandellen"}.<small>Schatting op basis van vol tarief, 2e klas, zonder korting. ${k.ritten} keer inchecken.</small>`
+    : `💸 Kosten: ± ${euro(k.totaal)}. Tja, de omweg is bijna gratis. Ook kut.<small>Schatting op basis van vol tarief, 2e klas, zonder korting.</small>`;
+
   $("r-score").textContent = score + "/100";
   $("r-meter").style.width = "0";
   requestAnimationFrame(() => requestAnimationFrame(() => { $("r-meter").style.width = score + "%"; }));
@@ -474,6 +479,17 @@ function updateUrl(niveau, tijd) {
 
 function leesUrl() {
   const p = new URLSearchParams(location.search);
+  // Routepagina's (/utrecht-amsterdam/) hebben een vooraf ingevuld traject, maar zoeken pas na een klik.
+  const vooraf = $("form").dataset.prefill;
+  if (vooraf && !p.get("van")) {
+    try {
+      const v = JSON.parse(vooraf);
+      velden.van.zet(v.van); velden.naar.zet(v.naar);
+      zetNiveau(v.k || 3, { pop: false });
+    } catch {}
+    zetDag("nu");
+    return false;
+  }
   const punt = (place, naam, ll) => {
     if (!place || !naam || !ll) return null;
     const [lat, lon] = ll.split(",").map(Number);
@@ -494,7 +510,7 @@ function leesUrl() {
 // ---------- delen ----------
 function deelTekst() {
   const r = staat.resultaat;
-  return `Ik ga van ${staat.van.naam} naar ${staat.naar.naam} in ${duurTekst(r.info.duur)} (normaal ±${duurTekst(r.info.normaal)}). Kutheid: ${r.score}/100 ${NIVEAUS[r.niveau].emoji}`;
+  return `Ik ga van ${staat.van.naam} naar ${staat.naar.naam} in ${duurTekst(r.info.duur)} (normaal ±${duurTekst(r.info.normaal)}) voor ± ${euro(r.info.kosten.totaal)}. Kutheid: ${r.score}/100 ${NIVEAUS[r.niveau].emoji}`;
 }
 
 async function deelOfDownload(blob, naam, tekst) {

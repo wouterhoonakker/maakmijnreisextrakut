@@ -1,5 +1,5 @@
 // Deelkaartje (1080×1350 PNG) voor WhatsApp, Instagram en de familie-app.
-import { duurTekst, kutLabel } from "./kut.js";
+import { duurTekst, kutLabel, euro } from "./kut.js";
 
 const GEEL = "#ffcc22", BLAUW = "#142b6f", ROOD = "#d7263d", GRIJS = "#6b7290", LICHT = "#f3f4f8";
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -60,6 +60,7 @@ export async function maakKaartje({ it, info, score, badges, vias, van, naar, ni
   ctx.fillText(duurTekst(info.duur), P, 570);
   ctx.fillStyle = GRIJS; ctx.font = `600 36px ${FONT}`;
   ctx.fillText(`in plaats van ±${duurTekst(info.normaal)} · ${info.overstappen} overstappen`, P, 625);
+  if (info.kosten) { ctx.fillStyle = ROOD; ctx.font = `700 34px ${FONT}`; ctx.fillText(`± ${euro(info.kosten.totaal)} (${euro(info.kosten.extra)} extra)`, P, 672); }
 
   // vorm rechts
   const vx = 680, vy = 186, vw = 336, vh = 250;

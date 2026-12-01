@@ -212,7 +212,8 @@ export function analyseer(it, van, naar, vertrek) {
     Math.min(10, Math.max(0, voorWacht - 75) / 12);
   score = Math.max(3, Math.min(100, Math.round(score)));
 
-  const info = { duur, normaal, overstappen: it.transfers, langsteWacht, bussen, sprinters, intercitys, loopMin, uurAankomst, stations, dejaVu, d, vervanger: !!vervanger, treinen, voorWacht };
+  const geld = kosten(it, van, naar);
+  const info = { duur, normaal, overstappen: it.transfers, langsteWacht, bussen, sprinters, intercitys, loopMin, uurAankomst, stations, dejaVu, d, vervanger: !!vervanger, treinen, voorWacht, kosten: geld };
   return { it, stappen, score, info, badges: badges(info, ov) };
 }
 
@@ -242,6 +243,8 @@ function badges(i, ov) {
   if (heeft(s, /valkenburg|kerkrade|heerlen|maastricht/i)) b.push({ e: "⛰️", t: "Bergetappe", u: "Helemaal naar Zuid-Limburg. Eigenlijk heel gezellig." });
   if (heeft(s, /roosendaal|venlo|oldenzaal|nieuweschans|kerkrade/i)) b.push({ e: "🛂", t: "Grensganger", u: `Bijna in het buitenland bij ${heeft(s, /roosendaal|venlo|oldenzaal|nieuweschans|kerkrade/i)}.` });
   if (heeft(s, /gouda|alkmaar|edam/i)) b.push({ e: "🧀", t: "Kaasroute", u: `Langs ${heeft(s, /gouda|alkmaar|edam/i)}. Neem iets mee.` });
+  if (i.kosten.extra >= 10) b.push({ e: "💸", t: "Geldverspiller", u: `Ongeveer ${euro(i.kosten.extra)} extra. Dat zijn ${frikandellen(i.kosten.extra)} frikandellen.` });
+  if (i.kosten.ritten >= 4) b.push({ e: "💳", t: "Incheckkoning", u: `${i.kosten.ritten} keer inchecken. Je pasje is er moe van.` });
   if (i.duur >= i.normaal * 3) b.push({ e: "🗺️", t: "Toerist in eigen land", u: `Ruim ${Math.floor(i.duur / i.normaal)}× zo lang als normaal.` });
   if (i.uurAankomst >= 23 || i.uurAankomst < 5) b.push({ e: "🌙", t: "Nachtuil", u: "Je komt aan als iedereen al slaapt." });
   if (i.loopMin >= 15) b.push({ e: "🚶", t: "Wandelwagen", u: `${i.loopMin} minuten lopen. Goed voor je stappendoel.` });
@@ -270,6 +273,45 @@ export function slechtste(itineraries, van, naar, vertrek) {
   geanalyseerd.sort((a, b) => b.score - a.score || b.info.duur - a.info.duur);
   return geanalyseerd[0] || null;
 }
+
+// ---------- kosten (schatting) ----------
+// Geen officiële tarieven: een benadering van de Nederlandse tariefopbouw, vol tarief 2e klas.
+const OPSTAP_TREIN = 2.6, OPSTAP_BUS = 1.15, KM_BUS = 0.2;
+const TREIN_SCHIJVEN = [[40, 0.183], [40, 0.165], [20, 0.14], [100, 0.1], [50, 0.05]];
+export function treinPrijs(afstand) {
+  let prijs = OPSTAP_TREIN, rest = Math.min(afstand, 250);
+  for (const [stuk, perKm] of TREIN_SCHIJVEN) { const x = Math.min(rest, stuk); prijs += x * perKm; rest -= x; if (rest <= 0) break; }
+  return prijs;
+}
+const busPrijs = (afstand) => OPSTAP_BUS + afstand * KM_BUS;
+const isTrein = (l) => /RAIL|SUBURBAN/.test(l.mode);
+
+function legAfstand(l) {
+  const pts = [l.from, ...(l.intermediateStops || []), l.to].filter((p) => Number.isFinite(p.lat));
+  let s = 0;
+  for (let i = 1; i < pts.length; i++) s += km(pts[i - 1], pts[i]);
+  return s * 1.1; // sporen en wegen zijn niet kaarsrecht
+}
+
+export function kosten(it, van, naar) {
+  const ov = it.legs.filter(isOV);
+  const ritten = [];
+  ov.forEach((l, i) => {
+    const vorige = ov[i - 1];
+    const wacht = vorige ? min(t(l.startTime) - t(vorige.endTime)) : 0;
+    const zelfde = vorige && isTrein(l) === isTrein(vorige) && (l.agencyName || "") === (vorige.agencyName || "") && (isTrein(l) || wacht <= 35);
+    if (zelfde) ritten[ritten.length - 1].km += legAfstand(l);
+    else ritten.push({ trein: isTrein(l), km: legAfstand(l), wie: l.agencyName || "" });
+  });
+  const totaal = ritten.reduce((s, r) => s + (r.trein ? treinPrijs(r.km) : busPrijs(r.km)), 0);
+  const d = km(van, naar);
+  const normaal = d > 12 ? treinPrijs(d * 1.2) : busPrijs(d * 1.3);
+  const rond = (x) => Math.round(x * 10) / 10;
+  return { totaal: rond(totaal), normaal: rond(normaal), extra: rond(Math.max(0, totaal - normaal)), ritten: ritten.length };
+}
+
+export const euro = (x) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(x);
+export const frikandellen = (x) => Math.floor(x / 1.8);
 
 export function kutLabel(score) {
   if (score < 20) return "Teleurstellend normaal";

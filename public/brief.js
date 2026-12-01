@@ -1,5 +1,5 @@
 // Excuusbrief voor je baas. Officieel, plechtig, en volkomen nutteloos.
-import { rng, duurTekst } from "./kut.js";
+import { rng, duurTekst, euro } from "./kut.js";
 
 const datumFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" });
 const tijdFmt = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
@@ -22,7 +22,7 @@ const PS = [
   "P.S. De koffieautomaat in {waar} is stuk.",
   "P.S. Ik ben er nu wel. Grotendeels.",
   "P.S. Morgen probeer ik het via Den Helder.",
-  "P.S. Mijn reiskosten declareer ik later. Het zijn er nogal wat.",
+  "P.S. Mijn reiskosten (± {kosten}) declareer ik later.",
   "P.S. Ik heb {overstappen} keer overgestapt. Ik verdien een bonus.",
 ];
 const AFSLUITING = ["Met vriendelijke groet,", "Hoogachtend,", "Met excuses en veel stappen,", "Met de groeten uit {waar},"];
@@ -38,6 +38,7 @@ export function briefTekst({ it, info, vias, van, naar, weer, seed }) {
     datum: datumFmt.format(new Date(it.startTime)),
     waar,
     overstappen: info.overstappen,
+    kosten: euro(info.kosten?.totaal ?? 0),
   };
   const viaZin = vias.length
     ? `Om redenen die ik niet kan toelichten, reisde ik via ${vias.map((x) => x.n).join(" en ")}.`
@@ -51,7 +52,7 @@ export function briefTekst({ it, info, vias, van, naar, weer, seed }) {
     "",
     vul(kies(OPENING, r), v),
     "",
-    `Ik vertrok om ${tijdFmt.format(new Date(it.startTime))} uit ${van.naam}, met als bestemming ${naar.naam}. Normaal duurt deze reis ongeveer ${duurTekst(info.normaal)}. ${viaZin} Ik ben ${info.overstappen} keer overgestapt.${wachtZin} Ik kwam aan om ${tijdFmt.format(new Date(it.endTime))}, na ${duurTekst(info.duur)} onderweg.`,
+    `Ik vertrok om ${tijdFmt.format(new Date(it.startTime))} uit ${van.naam}, met als bestemming ${naar.naam}. Normaal duurt deze reis ongeveer ${duurTekst(info.normaal)}. ${viaZin} Ik ben ${info.overstappen} keer overgestapt.${wachtZin} Ik kwam aan om ${tijdFmt.format(new Date(it.endTime))}, na ${duurTekst(info.duur)} onderweg.${info.kosten?.extra >= 1 ? ` Het grapje kostte mij ongeveer ${euro(info.kosten.extra)} extra.` : ""}`,
     "",
     `Ik heb hier veel van geleerd, vooral over ${vul(kies(LES, r), v)}.`,
     "",

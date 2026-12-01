@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://api.transitous.org" crossorigin>
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -58,14 +58,14 @@
   }
   </script>
   <meta name="theme-color" content="#ffc917">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="balk">
     <div class="balk-binnen">
-      <a class="logo" href="./" aria-label="Maak mijn reis extra kut, naar de startpagina">
+      <a class="logo" href="/" aria-label="Maak mijn reis extra kut, naar de startpagina">
         <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 30 C 14 30, 12 8, 24 8 S 30 34, 40 32 S 46 6, 60 10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M52 4 L61 10 L53 17" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>maakmijnreis<b>extrakut</b>.nl</span>
       </a>
@@ -140,6 +140,7 @@
   </section>
 
   <main id="main">
+    
     <section id="laden" class="laden" hidden aria-live="polite">
       <div class="spoor"><div class="treintje">🚆</div></div>
       <p id="laadtekst">Koudste perron zoeken…</p>
@@ -162,6 +163,7 @@
         <div class="modi" id="r-modi" aria-label="Vervoermiddelen"></div>
         <p class="laat" id="r-laat" hidden></p>
         <p class="vergelijk" id="r-vergelijk"></p>
+        <p class="kosten" id="r-kosten"></p>
         <div class="meter">
           <div class="meter-kop"><span>Kutheid</span><b id="r-score"></b></div>
           <div class="meter-balk"><div id="r-meter"></div></div>
@@ -214,6 +216,32 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <section class="routes" aria-labelledby="routes-kop">
+    <h2 id="routes-kop">Populaire kutroutes</h2>
+    <ul>
+      <li><a href="/utrecht-amsterdam/">Utrecht → Amsterdam<small>1u53 i.p.v. 26 min</small></a></li>
+      <li><a href="/amsterdam-rotterdam/">Amsterdam → Rotterdam<small>2u58 i.p.v. 43 min</small></a></li>
+      <li><a href="/den-haag-amsterdam/">Den Haag → Amsterdam<small>2u53 i.p.v. 49 min</small></a></li>
+      <li><a href="/rotterdam-den-haag/">Rotterdam → Den Haag<small>1u15 i.p.v. 22 min</small></a></li>
+      <li><a href="/amsterdam-schiphol/">Amsterdam → Schiphol<small>1u24 i.p.v. 15 min</small></a></li>
+      <li><a href="/utrecht-rotterdam/">Utrecht → Rotterdam<small>2u54 i.p.v. 37 min</small></a></li>
+      <li><a href="/utrecht-den-haag/">Utrecht → Den Haag<small>3u28 i.p.v. 39 min</small></a></li>
+      <li><a href="/amsterdam-groningen/">Amsterdam → Groningen<small>7u02 i.p.v. 2u19</small></a></li>
+      <li><a href="/utrecht-eindhoven/">Utrecht → Eindhoven<small>3u24 i.p.v. 50 min</small></a></li>
+      <li><a href="/amsterdam-eindhoven/">Amsterdam → Eindhoven<small>9u39 i.p.v. 1u20</small></a></li>
+      <li><a href="/haarlem-amsterdam/">Haarlem → Amsterdam<small>3u07 i.p.v. 15 min</small></a></li>
+      <li><a href="/leiden-den-haag/">Leiden → Den Haag<small>1u03 i.p.v. 11 min</small></a></li>
+      <li><a href="/utrecht-nijmegen/">Utrecht → Nijmegen<small>2u38 i.p.v. 49 min</small></a></li>
+      <li><a href="/arnhem-utrecht/">Arnhem → Utrecht<small>2u48 i.p.v. 32 min</small></a></li>
+      <li><a href="/amsterdam-zwolle/">Amsterdam → Zwolle<small>4u15 i.p.v. 1u10</small></a></li>
+      <li><a href="/den-haag-zwolle/">Den Haag → Zwolle<small>9u40 i.p.v. 1u31</small></a></li>
+      <li><a href="/groningen-maastricht/">Groningen → Maastricht<small>13u54 i.p.v. 4u11</small></a></li>
+      <li><a href="/amsterdam-almere/">Amsterdam → Almere<small>2u19 i.p.v. 26 min</small></a></li>
+      <li><a href="/rotterdam-breda/">Rotterdam → Breda<small>2u40 i.p.v. 22 min</small></a></li>
+      <li><a href="/amersfoort-amsterdam/">Amersfoort → Amsterdam<small>2u57 i.p.v. 43 min</small></a></li>
+    </ul>
+  </section>
+
   <section class="uitleg" aria-labelledby="uitleg-kop">
     <h2 id="uitleg-kop">De slechtste reisplanner van Nederland</h2>
     <p>Gewone reisplanners zoeken de snelste route met de minste overstappen. Wij doen precies het omgekeerde. Vul je vertrekpunt en bestemming in, kies hoe kut je het wilt, en wij plannen een echte OV-reis met trein, bus, tram of metro. Met omwegen via Lelystad, Roodeschool of Den Helder, stoptreinen in plaats van intercity's en overstappen waar je een tweede koffie bij nodig hebt.</p>
@@ -231,6 +259,6 @@
     <p>Dit is een grap. We hebben niks te maken met NS, Arriva, Qbuzz of een andere vervoerder. Ook niet met de koe die op het spoor staat.</p>
     <p>Reisdata via <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a> (<a href="https://transitous.org/sources/" target="_blank" rel="noopener">bronnen</a>, <a href="https://transitous.org/donate/" target="_blank" rel="noopener">doneer</a>). Weer via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Kaartdata © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bijdragers</a>. Open source op <a id="bron-link" href="https://github.com/wouterhoonakker/maakmijnreisextrakut" target="_blank" rel="noopener">GitHub</a>. Contact: <a href="mailto:hallo@maakmijnreisextrakut.nl">hallo@maakmijnreisextrakut.nl</a></p>
   </footer>
-  <!-- Cloudflare Web Analytics (zonder cookies) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "977d016ca0c243899d4fc048b7c8ad3a"}'></script>
+  <!-- Cloudflare Web Analytics (zonder cookies) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "07db7eee19d447779c73deb3ae69e361"}'></script>
 </body>
 </html>
