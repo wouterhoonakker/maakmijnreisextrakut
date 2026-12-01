@@ -53,6 +53,9 @@ Plan B als het te druk wordt: een Cloudflare Worker die resultaten cachet, of ov
 | `public/kut.js` | Verkut-motor: omwegen, API-calls, score, badges |
 | `public/kaartje.js` | Deelkaartje (PNG 1080×1350) via canvas |
 | `public/stations.js` | ~90 omwegstations met Transitous-stop-ID's |
+| `public/weer.js` | Echt weer op je overstapstations (Open-Meteo) |
+| `public/brief.js` | Excuusbrief voor je baas (tekst + plaatje) |
+| `public/robots.txt`, `sitemap.xml`, `manifest.webmanifest` | SEO en "zet op beginscherm" |
 | `public/_headers` | Cloudflare Pages-headers |
 
 ## Disclaimer
