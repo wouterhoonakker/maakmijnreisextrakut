@@ -4,7 +4,10 @@
   Permissions-Policy: geolocation=(), camera=(), microphone=()
 
 /*.js
-  Cache-Control: public, max-age=300
+  Cache-Control: public, max-age=0, must-revalidate
 
 /*.css
-  Cache-Control: public, max-age=300
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.png
+  Cache-Control: public, max-age=86400

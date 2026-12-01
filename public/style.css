@@ -74,8 +74,10 @@ h2 { margin: 0 0 var(--s3); font-size: 1.15rem; line-height: 1.25; }
 @keyframes knipper { 50% { opacity: .25; } }
 @media (max-width: 420px) { .storing-tekst { display: none; } .storing { padding: 6px; } }
 
-.hero { background: linear-gradient(var(--geel) 0 50%, var(--bg) 50%); padding-bottom: var(--s3); }
-h1 { margin: var(--s2) 0 var(--s4); font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.05; color: var(--blauw); }
+/* Kop en hero vormen één geel vlak; de kaart steekt er onderaan altijd 56px uit. */
+.hero { background: linear-gradient(var(--geel) calc(100% - 56px), var(--bg) 0); padding: var(--s2) 0 var(--s3); }
+.hero .kolom { display: flow-root; }
+h1 { margin: 0 0 var(--s4); font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1.05; color: var(--blauw); }
 h1 span { color: var(--rood); }
 
 /* ============================================================
@@ -168,6 +170,7 @@ h1 span { color: var(--rood); }
 .mini-wijzig { grid-row: 1 / 3; grid-column: 2; color: var(--actie); font-weight: 700; font-size: .92rem; }
 .planner-mini:hover .mini-wijzig { text-decoration: underline; }
 .hero.ingeklapt h1 { font-size: clamp(1.35rem, 5vw, 1.75rem); margin-bottom: var(--s3); }
+.hero.ingeklapt { background: linear-gradient(var(--geel) calc(100% - 40px), var(--bg) 0); }
 
 .snelkeuze { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; margin: var(--s3) calc(-1 * var(--s4)) 0; padding: 2px var(--s4) 4px; scroll-snap-type: x proximity; }
 .snelkeuze::-webkit-scrollbar { display: none; }
