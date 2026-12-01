@@ -284,9 +284,9 @@ def routes_lijst(data, behalve=None):
 
 
 INTRO = [
-    "Normaal reis je van {van} naar {naar} in ongeveer {normaal}. Saai. Wij vonden een route van <b>{kut}</b>{via}, met {ov} en {wacht}.",
-    "Met een gewone reisplanner ben je in {normaal} van {van} in {naar}. Waar is de lol? Onze kutreis duurt <b>{kut}</b>{via}, met {ov} en {wacht}.",
-    "Van {van} naar {naar} kan in {normaal}. Kan. Moet niet. Wij maakten er <b>{kut}</b> van{via}, met {ov} en {wacht}.",
+    "Normaal {normaal}. Bij ons <b>{kut}</b>{via}, met {ov} en {wacht}.",
+    "Een gewone planner doet {normaal}. Wij maken er <b>{kut}</b> van{via}, met {ov} en {wacht}.",
+    "Kan in {normaal}. Moet niet. Onze route: <b>{kut}</b>{via}, met {ov} en {wacht}.",
 ]
 
 
@@ -296,21 +296,20 @@ def route_pagina(template, route, data, alle):
     url = f"{SITE}/{slug}/"
     via = f" via <b>{e(' en '.join(r['vias']))}</b>" if r["vias"] else ""
     ov = "1 overstap" if r["overstappen"] == 1 else f"{r['overstappen']} overstappen"
-    wacht = f"{r['wacht']} minuten wachten in {e(r['wachtWaar'])}" if r["wacht"] >= 5 else "nauwelijks tijd om te plassen"
+    wacht = f"{r['wacht']} min wachten in {e(r['wachtWaar'])}" if r["wacht"] >= 5 else "geen tijd om te plassen"
     intro = INTRO[int(hashlib.md5(slug.encode()).hexdigest(), 16) % len(INTRO)].format(
         van=e(r["van"]["naam"]), naar=e(r["naar"]["naam"]), normaal=duur(r["normaal"]), kut=duur(r["duur"]), via=via, ov=ov, wacht=wacht)
     bus = " Zonder één trein, uiteraard." if r["niveau"] == 4 else ""
     k = r["kosten"]
-    geld = (f" Kosten: <b>± {euro(k['totaal'])}</b> in plaats van ± {euro(k['normaal'])}, dus {euro(k['extra'])} extra."
-            if k["extra"] >= 0.5 else f" Kosten: ± {euro(k['totaal'])}. De omweg is bijna gratis. Ook kut.")
+    geld = (f" Kosten: ± {euro(k['totaal'])} (+{euro(k['extra'])})." if k["extra"] >= 0.5 else f" Kosten: ± {euro(k['totaal'])}.")
     stappen = "\n        ".join(f'<li><time>{s["tijd"]}</time><span>{e(s["wat"])} · {e(s["van"])} → {e(s["naar"])}</span></li>' for s in r["stappen"])
     sectie = f'''<section class="kaart route-intro" aria-labelledby="route-kop">
-      <h2 id="route-kop">Van {e(kvan)} naar {e(knaar)}, de kutste manier</h2>
+      <h2 id="route-kop">{e(kvan)} → {e(knaar)}: de kutste route</h2>
       <p>{intro}{bus}{geld}</p>
       <ol class="voorbeeld">
         {stappen}
       </ol>
-      <p class="klein">Voorbeeld uit de dienstregeling van {datum_nl(r["datum"])}, vertrek rond 08:00. Kosten zijn een schatting (vol tarief, 2e klas). Druk op "Plan mijn kutreis" voor jouw eigen, actuele kutreis. Elke keer een andere omweg.</p>
+      <p class="klein">Voorbeeld van {datum_nl(r["datum"])}, 08:00. Kosten zijn een schatting. Plan hierboven je eigen kutreis.</p>
     </section>'''
 
     titel = f"{kvan} naar {knaar} met omweg: {duur(r['duur'])} i.p.v. {duur(r['normaal'])} · Maak mijn reis extra kut"
