@@ -13,16 +13,27 @@ De reisplanner die je OV-reis zo slecht mogelijk maakt. Omwegen, stoptreinen, ei
 - Per zoekopdracht hooguit 2 `/plan`-calls (één fallback met minder omwegen). Resultaten worden in `sessionStorage` bewaard.
 - Een gedeelde link bevat een seed, dus de ontvanger krijgt dezelfde omweg.
 
-## Lokaal draaien
+## Bouwen en lokaal draaien
+
+De homepage, de 20 routepagina's (`/utrecht-amsterdam/` enz.), de 404 en de sitemap worden gegenereerd uit `templates/pagina.html`:
+
+```bash
+python3 scripts/bouw.py
+```
+
+Voorbeeldreizen staan in `scripts/cache.json`. Met `--vers` haalt het script ze opnieuw op bij Transitous (2 calls per route). Daarna lokaal bekijken:
 
 ```bash
 python3 -m http.server 8765 --directory public
 ```
 
+De routemappen staan in `public/.gitignore`: bouw ze altijd opnieuw voordat je deployt.
+
 Open daarna http://localhost:8765.
 
 ## Live zetten op Cloudflare Pages
 
+0. Draai `python3 scripts/bouw.py` en zip of upload de map `public/`.
 1. Zet deze map in een **publieke** GitHub-repo. Transitous eist dat de code open source is; de MIT-licentie staat in `LICENSE`.
 2. Ga in Cloudflare naar **Workers & Pages → Create → Pages → Connect to Git** en kies de repo.
    - Framework preset: *None*
@@ -47,7 +58,9 @@ Plan B als het te druk wordt: een Cloudflare Worker die resultaten cachet, of ov
 
 | Bestand | Wat |
 | --- | --- |
-| `public/index.html` | De pagina |
+| `templates/pagina.html` | Sjabloon voor alle pagina's |
+| `scripts/bouw.py` | Bouwt homepage, routepagina's, 404 en sitemap |
+| `public/index.html` | Gegenereerde homepage |
 | `public/style.css` | Parodie-planner-stijl (geel/blauw, eigen merk) |
 | `public/app.js` | UI: autocomplete, zoeken, tonen, delen |
 | `public/kut.js` | Verkut-motor: omwegen, API-calls, score, badges |
