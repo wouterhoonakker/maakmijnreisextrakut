@@ -4,13 +4,13 @@ De reisplanner die je OV-reis zo slecht mogelijk maakt. Omwegen, stoptreinen, ei
 
 ## Hoe het werkt
 
-- Volledig statische site (HTML/CSS/JS, geen build-stap, geen server).
+- Statische site (HTML/CSS/JS, geen server). Een klein Python-script genereert de routepagina's.
 - Reisdata komt live uit de [Transitous](https://transitous.org) MOTIS-API (`api.transitous.org`). Die dekt alle NL-dienstregelingen: NS, Arriva, Qbuzz, RET, GVB enzovoort. Geen API-sleutel nodig.
 - De "verkut-motor" staat in `public/kut.js`:
   1. kies 0–2 **omwegstations** uit `public/stations.js`, op basis van hoeveel extra kilometers bij het gekozen niveau horen;
   2. vraag één route op met `via`, `viaMinimumStay` (gedwongen wachten), `additionalTransferTime` en `transferTimeFactor`. Op de hogere niveaus zijn ook intercitydirect/ICE uitgesloten;
   3. kies van de resultaten de reis met de hoogste **kutheid-score** (reistijd t.o.v. normaal, overstappen, wachttijd, bussen, laat aankomen).
-- Per zoekopdracht hooguit 2 `/plan`-calls (één fallback met minder omwegen). Resultaten worden in `sessionStorage` bewaard.
+- Per zoekopdracht 1 tot 3 `/plan`-calls (fallbacks met minder omwegen, en bij het busniveau een stoptrein als noodgreep). Resultaten worden in `sessionStorage` bewaard.
 - Een gedeelde link bevat een seed, dus de ontvanger krijgt dezelfde omweg.
 
 ## Bouwen en lokaal draaien
@@ -68,6 +68,7 @@ Plan B als het te druk wordt: een Cloudflare Worker die resultaten cachet, of ov
 | `public/stations.js` | ~90 omwegstations met Transitous-stop-ID's |
 | `public/weer.js` | Echt weer op je overstapstations (Open-Meteo) |
 | `public/brief.js` | Excuusbrief voor je baas (tekst + plaatje) |
+| `public/kaart.js` | Echte kaart met je route (MapLibre + OpenFreeMap, pas geladen bij een resultaat) |
 | `public/robots.txt`, `sitemap.xml`, `manifest.webmanifest` | SEO en "zet op beginscherm" |
 | `public/_headers` | Cloudflare Pages-headers |
 
