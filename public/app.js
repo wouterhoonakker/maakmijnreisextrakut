@@ -2,6 +2,7 @@ import { NIVEAUS, kiesOmwegen, planUrl, pogingen, geocode, slechtste, kutLabel, 
 import { maakKaartje } from "./kaartje.js";
 import { haalWeer, weerTekst } from "./weer.js";
 import { briefTekst, maakBriefPlaatje } from "./brief.js";
+import { tekenKaart, kaartResize } from "./kaart.js";
 
 const $ = (id) => document.getElementById(id);
 const TZ = "Europe/Amsterdam";
@@ -189,6 +190,7 @@ function laden(aan) {
   }
 }
 function fout(tekst) {
+  if (tekst && $("form").hidden) klapUit();
   $("fout").hidden = !tekst;
   $("fout").textContent = tekst || "";
   if (tekst) $("fout").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -229,6 +231,7 @@ async function zoek({ scroll = true } = {}) {
   laden(true);
   $("resultaat").hidden = true;
   $("actiebalk").hidden = true;
+  document.body.classList.remove("heeft-balk");
   if (scroll) requestAnimationFrame(() => $("laden").scrollIntoView({ behavior: "smooth", block: "center" }));
   updateUrl(niveau, tijd);
 
@@ -304,45 +307,46 @@ function toon(r, { scroll = true } = {}) {
   const { it, info, score, badges, stappen, vias, niveau, tijd, nood } = r;
   $("resultaat").hidden = false;
   $("actiebalk").hidden = false;
+  document.body.classList.add("heeft-balk");
 
   $("r-vertrek").textContent = hhmm(it.startTime);
   $("r-aankomst").textContent = hhmm(it.endTime);
+  const dagen = Math.round((new Date(new Date(it.endTime).toLocaleDateString("en-CA", { timeZone: TZ })) - new Date(new Date(it.startTime).toLocaleDateString("en-CA", { timeZone: TZ }))) / 864e5);
+  if (dagen > 0) $("r-aankomst").insertAdjacentHTML("beforeend", `<sup class="plusdag" title="Je komt ${dagen === 1 ? "de volgende dag" : dagen + " dagen later"} aan">+${dagen}</sup>`);
   $("r-duur").textContent = duurTekst(info.duur);
   $("r-overstappen").textContent = info.overstappen === 1 ? "1 overstap" : `${info.overstappen} overstappen`;
 
   const modi = $("r-modi");
   modi.innerHTML = "";
-  it.legs.filter((l) => l.mode !== "WALK").forEach((l, i) => {
-    if (i) modi.insertAdjacentHTML("beforeend", `<span class="sep">›</span>`);
+  const ritten = it.legs.filter((l) => l.mode !== "WALK");
+  ritten.slice(0, 7).forEach((l, i) => {
+    if (i) modi.insertAdjacentHTML("beforeend", `<span class="sep" aria-hidden="true">›</span>`);
     const m = modeInfo(l);
-    const s = document.createElement("span");
-    s.className = "m " + m.cls; s.textContent = m.kort;
-    modi.appendChild(s);
+    const el = document.createElement("span");
+    el.className = "m " + m.cls; el.textContent = m.kort;
+    modi.appendChild(el);
   });
+  if (ritten.length > 7) modi.insertAdjacentHTML("beforeend", `<span class="sep" aria-hidden="true">›</span><span class="m meer">+${ritten.length - 7}</span>`);
 
   const laat = $("r-laat");
   laat.hidden = info.voorWacht < 30;
-  if (info.voorWacht >= 30) laat.textContent = `⏰ Je wilde om ${hhmm(tijd)} weg. De eerste kutreis vertrekt om ${hhmm(it.startTime)}. Neem een stoel mee.`;
+  if (info.voorWacht >= 30) laat.textContent = `⏰ Je wilde om ${hhmm(tijd)} weg. De eerste kutreis gaat pas om ${hhmm(it.startTime)}.`;
 
   const extra = info.duur - info.normaal;
-  const dag = datumFmt.format(new Date(it.startTime));
-  $("r-vergelijk").innerHTML = extra > 5
-    ? `Normaal ben je er in ongeveer ${duurTekst(info.normaal)}. Wij hebben er <b>${duurTekst(extra)} extra</b> van gemaakt. Graag gedaan. · ${esc(dag)}`
-    : `Ongeveer net zo snel als normaal. Sorry, harder kon niet. Probeer "Nog kutter". · ${esc(dag)}`;
-
-  const k = info.kosten;
+  $("r-extra").innerHTML = extra > 5
+    ? `+${duurTekst(extra)}<small>normaal ±${duurTekst(info.normaal)}</small>`
+    : `±0<small>harder kon niet</small>`;
+  const k = info.kosten, n = frikandellen(k.extra);
   $("r-kosten").innerHTML = k.extra >= 0.5
-    ? `💸 Kosten: <b>± ${euro(k.totaal)}</b> in plaats van ± ${euro(k.normaal)}. Dat is ${euro(k.extra)} extra, oftewel ${frikandellen(k.extra) === 1 ? "1 frikandel" : frikandellen(k.extra) + " frikandellen"}.<small>Schatting op basis van vol tarief, 2e klas, zonder korting. ${k.ritten} keer inchecken.</small>`
-    : `💸 Kosten: ± ${euro(k.totaal)}. Tja, de omweg is bijna gratis. Ook kut.<small>Schatting op basis van vol tarief, 2e klas, zonder korting.</small>`;
-
-  $("r-score").textContent = score + "/100";
+    ? `${euro(k.totaal)}<small>+${euro(k.extra)}${k.totaal > 60 ? " · 🎫 dagkaart!" : n ? ` · 🌭×${n}` : ""}</small>`
+    : `${euro(k.totaal)}<small>bijna gratis</small>`;
+  $("r-score").innerHTML = `${score}<small>van de 100</small>`;
   $("r-meter").style.width = "0";
   requestAnimationFrame(() => requestAnimationFrame(() => { $("r-meter").style.width = score + "%"; }));
   $("r-label").textContent = kutLabel(score) + " " + NIVEAUS[niveau].emoji;
-  $("r-omweg").textContent = (vias.length
-    ? `🗺️ Bewuste omweg via ${vias.map((v) => v.n).join(" en ")}. Waarom? Daarom.`
-    : "🗺️ Geen extra omweg nodig, de dienstregeling deed het werk.")
-    + (nood ? " Alleen met de bus lukte niet, dus je krijgt een stoptrein als troostprijs." : "");
+  $("r-omweg").textContent = vias.length
+    ? `· via ${vias.map((v) => v.n).join(" en ")}. Waarom? Daarom.`
+    : nood ? "· alleen bus lukte niet, dus een stoptrein als troostprijs." : "";
 
   tekenBadges(badges);
   tekenVorm($("r-vorm"), it, staat.van, staat.naar);
@@ -350,12 +354,61 @@ function toon(r, { scroll = true } = {}) {
   staat.weer = null;
   tekenBrief();
   laadWeer(r);
+  kiesTab("reis");
+  klapIn(niveau);
+  // Echte kaart; lukt dat niet (offline, CDN plat), dan de schets.
+  $("r-kaart").hidden = false; $("r-vorm").hidden = true;
+  tekenKaart($("r-kaart"), it, staat.van, staat.naar, vias).catch((e) => {
+    console.warn("kaart", e);
+    $("r-kaart").hidden = true; $("r-vorm").hidden = false;
+  });
 
-  if (scroll) requestAnimationFrame(() => $("resultaat").scrollIntoView({ behavior: "smooth", block: "start" }));
+  if (scroll) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
 }
+
+// ---------- planner in- en uitklappen ----------
+function klapIn(niveau) {
+  $("mini-route").textContent = `${staat.van.naam} → ${staat.naar.naam}`;
+  $("mini-meta").textContent = `${NIVEAUS[niveau].emoji} ${NIVEAUS[niveau].naam} · ${staat.dag === "nu" ? "nu" : $("tijd").value}`;
+  $("planner-mini").hidden = false;
+  $("planner-mini").setAttribute("aria-expanded", "false");
+  $("form").hidden = true;
+  $("snelkeuze").hidden = true;
+  document.querySelector(".hero").classList.add("ingeklapt");
+}
+function klapUit() {
+  $("planner-mini").hidden = true;
+  $("form").hidden = false;
+  $("snelkeuze").hidden = false;
+  document.querySelector(".hero").classList.remove("ingeklapt");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("planner-mini").addEventListener("click", klapUit);
+
+// ---------- tabs ----------
+const TABS = ["reis", "badges", "brief"];
+function kiesTab(naam, focus = false) {
+  TABS.forEach((t) => {
+    const knop = $("tab-" + t), aan = t === naam;
+    knop.setAttribute("aria-selected", String(aan));
+    knop.tabIndex = aan ? 0 : -1;
+    $("paneel-" + t).hidden = !aan;
+    if (aan && focus) knop.focus();
+    if (aan && t === "reis") requestAnimationFrame(kaartResize);
+  });
+}
+TABS.forEach((t, i) => {
+  const knop = $("tab-" + t);
+  knop.addEventListener("click", () => kiesTab(t));
+  knop.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") kiesTab(TABS[(i + 1) % TABS.length], true);
+    if (e.key === "ArrowLeft") kiesTab(TABS[(i + TABS.length - 1) % TABS.length], true);
+  });
+});
 
 function tekenBadges(badges) {
   $("r-badges").innerHTML = "";
+  $("badge-teller").textContent = "";
   badges.forEach((b, i) => voegBadgeToe(b, i));
 }
 function voegBadgeToe(b, i = $("r-badges").children.length) {
@@ -366,6 +419,7 @@ function voegBadgeToe(b, i = $("r-badges").children.length) {
   li.querySelector("b").textContent = b.t;
   li.querySelector("span").textContent = b.u;
   $("r-badges").appendChild(li);
+  $("badge-teller").textContent = $("r-badges").children.length;
 }
 
 function tekenStappen(stappen) {
@@ -375,11 +429,11 @@ function tekenStappen(stappen) {
   let overstapNr = 0;
   for (const s of stappen) {
     if (s.soort === "lopen") {
-      voeg("lopen", `<div class="sub">🚶 ${s.min} min lopen naar ${esc(s.naar)}</div>`);
+      voeg("lopen", `<div class="sub">🚶 ${s.min} min lopen · ${esc(s.naar)}</div>`);
     } else if (s.soort === "overstap") {
-      const grap = s.min >= 25 ? " Tijd voor een tweede koffie." : s.min >= 15 ? " Lekker frisjes daar." : s.min <= 3 ? " Rennen!" : "";
-      const anders = s.naar !== s.waar ? ` · lopen naar ${esc(s.naar)}` : "";
-      voeg("overstap", `<div class="sub">Overstappen in ${esc(s.waar)}${anders} · ${s.min} min${grap}</div><span class="weer" data-weer="${overstapNr++}"></span>`);
+      const grap = s.min >= 25 ? " ☕" : s.min <= 3 ? " 🏃 rennen!" : "";
+      const anders = s.naar !== s.waar ? ` → ${esc(s.naar)}` : "";
+      voeg("overstap", `<div class="sub">Overstap${anders} · <span class="wacht">${s.min} min</span>${grap}</div><span class="weer" data-weer="${overstapNr++}"></span>`);
     } else {
       const l = s.leg, m = modeInfo(l);
       const perron = /RAIL|SUBURBAN/.test(l.mode) ? "spoor" : "perron";
@@ -402,7 +456,7 @@ async function laadWeer(r) {
     if (staat.resultaat !== r) return; // intussen nieuwe zoekopdracht
     weer.forEach((w, i) => {
       const el = document.querySelector(`.weer[data-weer="${i}"]`);
-      if (el && w) el.textContent = `${weerTekst(w)}. ${w.grap}`;
+      if (el && w) el.textContent = `${weerTekst(w)} · ${w.grap}`;
     });
     // Weer bij de langste overstap: voor de brief en een badge.
     const lw = r.info.langsteWacht;
@@ -526,6 +580,12 @@ async function deelOfDownload(blob, naam, tekst) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast("Plaatje gedownload.");
 }
+
+const paneel = $("deelpaneel");
+$("deel").addEventListener("click", () => paneel.showModal());
+$("deel-sluit").addEventListener("click", () => paneel.close());
+paneel.addEventListener("click", (e) => { if (e.target === paneel) paneel.close(); });
+["deel-wa", "deel-kaart", "kopieer"].forEach((id) => $(id).addEventListener("click", () => setTimeout(() => paneel.close(), 150)));
 
 $("deel-wa").addEventListener("click", () => {
   window.open("https://wa.me/?text=" + encodeURIComponent(deelTekst() + "\n" + location.href), "_blank", "noopener");

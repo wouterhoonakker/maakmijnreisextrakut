@@ -13,31 +13,31 @@ export const NIVEAUS = [
   {
     naam: "Licht irritant",
     emoji: "😒",
-    uitleg: "Een piepklein ommetje en wat extra overstaptijd. Subtiel. Passief-agressief.",
+    uitleg: "Een klein ommetje. Passief-agressief.",
     vias: 1, extra: (d) => [Math.max(3, 0.15 * d), Math.max(10, 0.4 * d)], stay: 5, extraOverstap: 5, factor: 1, modes: OV_MODES,
   },
   {
     naam: "Vervelend",
     emoji: "😤",
-    uitleg: "Een klein ommetje. Je merkt het pas als het te laat is.",
+    uitleg: "Je merkt het pas als het te laat is.",
     vias: 1, extra: (d) => [Math.max(6, 0.25 * d), Math.max(20, 0.7 * d)], stay: 8, extraOverstap: 5, factor: 1, modes: OV_MODES,
   },
   {
     naam: "Echt kut",
     emoji: "🤬",
-    uitleg: "Je gaat ergens heen waar je nooit heen wilde. Met overstappen.",
+    uitleg: "Ergens heen waar je nooit heen wilde.",
     vias: 1, extra: (d) => [Math.max(15, 0.6 * d), Math.max(60, 1.5 * d)], stay: 18, extraOverstap: 8, factor: 1.5, modes: TRAAG_MODES,
   },
   {
     naam: "Treinvervangend busvervoer",
     emoji: "🚌",
-    uitleg: "Geen treinen. Alleen bus, tram en metro, met een omweg. Lukt dat echt niet, dan krijg je een stoptrein als troostprijs.",
+    uitleg: "Geen treinen. Alleen bus, tram en metro.",
     vias: 1, extra: (d) => [Math.max(10, 0.3 * d), Math.max(40, 0.8 * d)], stay: 10, extraOverstap: 8, factor: 1.5, modes: BUS_MODES, noodModes: TRAAG_MODES,
   },
   {
     naam: "Ik haat mezelf",
     emoji: "💀",
-    uitleg: "Maximale ellende. Neem een boek mee. Neem er drie mee.",
+    uitleg: "Neem een boek mee. Neem er drie mee.",
     vias: 2, extra: (d) => [Math.max(90, 1.8 * d), Math.max(240, 3.5 * d)], stay: 25, extraOverstap: 12, factor: 2.5, modes: TRAAG_MODES,
   },
 ];
@@ -310,7 +310,7 @@ export function kosten(it, van, naar) {
   return { totaal: rond(totaal), normaal: rond(normaal), extra: rond(Math.max(0, totaal - normaal)), ritten: ritten.length };
 }
 
-export const euro = (x) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(x);
+export const euro = (x) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: x >= 100 ? 0 : 2, minimumFractionDigits: x >= 100 ? 0 : 2 }).format(x).replace(/\s/g, "\u00a0");
 export const frikandellen = (x) => Math.floor(x / 1.8);
 
 export function kutLabel(score) {
