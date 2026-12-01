@@ -1,0 +1,1164 @@
+{
+ "utrecht-amsterdam": {
+  "van": {
+   "naam": "Utrecht Centraal",
+   "place": "de-DELFI_000008400621",
+   "lat": 52.0894,
+   "lon": 5.10986,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 26,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 17.8,
+   "normaal": 10.3,
+   "extra": 7.5,
+   "ritten": 1
+  },
+  "duur": 113,
+  "overstappen": 2,
+  "vias": [
+   "Gouda Goverwelle"
+  ],
+  "wacht": 30,
+  "wachtWaar": "Gouda Goverwelle",
+  "stappen": [
+   {
+    "tijd": "08:18",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Gouda"
+   },
+   {
+    "tijd": "08:49",
+    "wat": "🚆 Sprinter",
+    "van": "Gouda",
+    "naar": "Gouda Goverwelle"
+   },
+   {
+    "tijd": "09:22",
+    "wat": "🚆 Sprinter",
+    "van": "Gouda Goverwelle",
+    "naar": "Amsterdam Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "amsterdam-rotterdam": {
+  "van": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Rotterdam Centraal",
+   "place": "fr-eurostar-gtfs-plan-de-transport-et-temps-reel_rotterdam_centraal_station_area",
+   "lat": 51.92368,
+   "lon": 4.4705,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 43,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 22.5,
+   "normaal": 14.9,
+   "extra": 7.6,
+   "ritten": 1
+  },
+  "duur": 178,
+  "overstappen": 3,
+  "vias": [
+   "Castricum"
+  ],
+  "wacht": 38,
+  "wachtWaar": "Castricum",
+  "stappen": [
+   {
+    "tijd": "08:09",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Centraal",
+    "naar": "Castricum"
+   },
+   {
+    "tijd": "09:12",
+    "wat": "🚆 Intercity",
+    "van": "Castricum",
+    "naar": "Amsterdam Sloterdijk"
+   },
+   {
+    "tijd": "09:55",
+    "wat": "🚆 Sprinter",
+    "van": "Amsterdam Sloterdijk",
+    "naar": "Schiphol Airport"
+   },
+   {
+    "tijd": "10:16",
+    "wat": "🚆 Intercity",
+    "van": "Schiphol Airport",
+    "naar": "Rotterdam Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "den-haag-amsterdam": {
+  "van": {
+   "naam": "Den Haag Centraal",
+   "place": "nl-OpenOV_stoparea:18217",
+   "lat": 52.08113,
+   "lon": 4.32405,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 49,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 23.2,
+   "normaal": 13.5,
+   "extra": 9.7,
+   "ritten": 1
+  },
+  "duur": 173,
+  "overstappen": 2,
+  "vias": [
+   "Alkmaar"
+  ],
+  "wacht": 34,
+  "wachtWaar": "Alkmaar",
+  "stappen": [
+   {
+    "tijd": "08:51",
+    "wat": "🚆 Intercity",
+    "van": "Den Haag Centraal",
+    "naar": "Amsterdam Sloterdijk"
+   },
+   {
+    "tijd": "09:55",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Sloterdijk",
+    "naar": "Alkmaar"
+   },
+   {
+    "tijd": "11:03",
+    "wat": "🚆 Intercity",
+    "van": "Alkmaar",
+    "naar": "Amsterdam Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "rotterdam-den-haag": {
+  "van": {
+   "naam": "Rotterdam Centraal",
+   "place": "fr-eurostar-gtfs-plan-de-transport-et-temps-reel_rotterdam_centraal_station_area",
+   "lat": 51.92368,
+   "lon": 4.4705,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Den Haag Centraal",
+   "place": "nl-OpenOV_stoparea:18217",
+   "lat": 52.08113,
+   "lon": 4.32405,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 22,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 11.7,
+   "normaal": 7.0,
+   "extra": 4.7,
+   "ritten": 1
+  },
+  "duur": 75,
+  "overstappen": 1,
+  "vias": [
+   "Gouda"
+  ],
+  "wacht": 39,
+  "wachtWaar": "Gouda",
+  "stappen": [
+   {
+    "tijd": "08:05",
+    "wat": "🚆 Intercity",
+    "van": "Rotterdam Centraal",
+    "naar": "Gouda"
+   },
+   {
+    "tijd": "09:02",
+    "wat": "🚆 Intercity",
+    "van": "Gouda",
+    "naar": "Den Haag Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "amsterdam-schiphol": {
+  "van": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Schiphol Airport",
+   "place": "fr-eurostar-gtfs-plan-de-transport-et-temps-reel_schiphol_airport_station_area",
+   "lat": 52.30879,
+   "lon": 4.76149,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 15,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 11.0,
+   "normaal": 5.3,
+   "extra": 5.7,
+   "ritten": 1
+  },
+  "duur": 84,
+  "overstappen": 2,
+  "vias": [
+   "Haarlem"
+  ],
+  "wacht": 32,
+  "wachtWaar": "Haarlem",
+  "stappen": [
+   {
+    "tijd": "08:11",
+    "wat": "🚆 Sprinter",
+    "van": "Amsterdam Centraal",
+    "naar": "Haarlem"
+   },
+   {
+    "tijd": "09:01",
+    "wat": "🚆 Sprinter",
+    "van": "Haarlem",
+    "naar": "Amsterdam Sloterdijk"
+   },
+   {
+    "tijd": "09:25",
+    "wat": "🚆 Sprinter",
+    "van": "Amsterdam Sloterdijk",
+    "naar": "Schiphol Airport"
+   }
+  ],
+  "bussen": 0
+ },
+ "utrecht-rotterdam": {
+  "van": {
+   "naam": "Utrecht Centraal",
+   "place": "de-DELFI_000008400621",
+   "lat": 52.0894,
+   "lon": 5.10986,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Rotterdam Centraal",
+   "place": "fr-eurostar-gtfs-plan-de-transport-et-temps-reel_rotterdam_centraal_station_area",
+   "lat": 51.92368,
+   "lon": 4.4705,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 37,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 24.1,
+   "normaal": 12.7,
+   "extra": 11.4,
+   "ritten": 1
+  },
+  "duur": 174,
+  "overstappen": 3,
+  "vias": [
+   "Lage Zwaluwe"
+  ],
+  "wacht": 35,
+  "wachtWaar": "Lage Zwaluwe",
+  "stappen": [
+   {
+    "tijd": "08:14",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "'s-Hertogenbosch"
+   },
+   {
+    "tijd": "09:01",
+    "wat": "🚆 Sprinter",
+    "van": "'s-Hertogenbosch",
+    "naar": "Lage Zwaluwe"
+   },
+   {
+    "tijd": "10:25",
+    "wat": "🚆 Sprinter",
+    "van": "Lage Zwaluwe",
+    "naar": "Dordrecht"
+   },
+   {
+    "tijd": "10:54",
+    "wat": "🚆 Intercity",
+    "van": "Dordrecht",
+    "naar": "Rotterdam Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "utrecht-den-haag": {
+  "van": {
+   "naam": "Utrecht Centraal",
+   "place": "de-DELFI_000008400621",
+   "lat": 52.0894,
+   "lon": 5.10986,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Den Haag Centraal",
+   "place": "nl-OpenOV_stoparea:18217",
+   "lat": 52.08113,
+   "lon": 4.32405,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 39,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 25.1,
+   "normaal": 14.0,
+   "extra": 11.2,
+   "ritten": 1
+  },
+  "duur": 208,
+  "overstappen": 3,
+  "vias": [
+   "Almere Oostvaarders"
+  ],
+  "wacht": 32,
+  "wachtWaar": "Almere Oostvaarders",
+  "stappen": [
+   {
+    "tijd": "08:11",
+    "wat": "🚆 Sprinter",
+    "van": "Utrecht Centraal",
+    "naar": "Weesp"
+   },
+   {
+    "tijd": "08:59",
+    "wat": "🚆 Sprinter",
+    "van": "Weesp",
+    "naar": "Almere Oostvaarders"
+   },
+   {
+    "tijd": "09:55",
+    "wat": "🚆 Sprinter",
+    "van": "Almere Oostvaarders",
+    "naar": "Amsterdam Centraal"
+   },
+   {
+    "tijd": "10:50",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Centraal",
+    "naar": "Den Haag Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "amsterdam-groningen": {
+  "van": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Groningen",
+   "place": "eu-blablacar-bus_GRN",
+   "lat": 53.21166,
+   "lon": 6.56626,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 139,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 31.8,
+   "normaal": 26.8,
+   "extra": 5.1,
+   "ritten": 1
+  },
+  "duur": 422,
+  "overstappen": 2,
+  "vias": [
+   "Roosendaal"
+  ],
+  "wacht": 57,
+  "wachtWaar": "Roosendaal",
+  "stappen": [
+   {
+    "tijd": "08:06",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Centraal",
+    "naar": "Roosendaal"
+   },
+   {
+    "tijd": "10:57",
+    "wat": "🚆 Intercity",
+    "van": "Roosendaal",
+    "naar": "Zwolle"
+   },
+   {
+    "tijd": "13:53",
+    "wat": "🚆 Sprinter",
+    "van": "Zwolle",
+    "naar": "Groningen"
+   }
+  ],
+  "bussen": 0
+ },
+ "utrecht-eindhoven": {
+  "van": {
+   "naam": "Utrecht Centraal",
+   "place": "de-DELFI_000008400621",
+   "lat": 52.0894,
+   "lon": 5.10986,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Eindhoven Centraal",
+   "place": "de-DELFI_000008400206",
+   "lat": 51.44302,
+   "lon": 5.47958,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 50,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 30.8,
+   "normaal": 18.1,
+   "extra": 12.7,
+   "ritten": 1
+  },
+  "duur": 204,
+  "overstappen": 2,
+  "vias": [
+   "Leiden Centraal"
+  ],
+  "wacht": 37,
+  "wachtWaar": "Leiden Centraal",
+  "stappen": [
+   {
+    "tijd": "08:11",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Leiden Centraal"
+   },
+   {
+    "tijd": "09:39",
+    "wat": "🚆 Intercity",
+    "van": "Leiden Centraal",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "10:44",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Eindhoven Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "amsterdam-eindhoven": {
+  "van": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Eindhoven Centraal",
+   "place": "de-DELFI_000008400206",
+   "lat": 51.44302,
+   "lon": 5.47958,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 80,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 79.9,
+   "normaal": 22.7,
+   "extra": 57.2,
+   "ritten": 4
+  },
+  "duur": 579,
+  "overstappen": 5,
+  "vias": [
+   "Hindeloopen"
+  ],
+  "wacht": 83,
+  "wachtWaar": "Hindeloopen",
+  "stappen": [
+   {
+    "tijd": "08:17",
+    "wat": "🚇 Metro 52",
+    "van": "Amsterdam, Centraal Station",
+    "naar": "Amsterdam, Station Zuid"
+   },
+   {
+    "tijd": "08:41",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Zuid",
+    "naar": "Leeuwarden"
+   },
+   {
+    "tijd": "11:23",
+    "wat": "🚆 RS3",
+    "van": "Leeuwarden",
+    "naar": "Hindeloopen"
+   },
+   {
+    "tijd": "13:26",
+    "wat": "🚆 RS3",
+    "van": "Hindeloopen",
+    "naar": "Leeuwarden"
+   },
+   {
+    "tijd": "14:46",
+    "wat": "🚆 Intercity",
+    "van": "Leeuwarden",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "16:54",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Eindhoven Centraal"
+   }
+  ],
+  "bussen": 0
+ },
+ "haarlem-amsterdam": {
+  "van": {
+   "naam": "Haarlem",
+   "place": "nl-OpenOV_stoparea:18220",
+   "lat": 52.38805,
+   "lon": 4.63878,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 15,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 26.2,
+   "normaal": 6.5,
+   "extra": 19.7,
+   "ritten": 2
+  },
+  "duur": 187,
+  "overstappen": 3,
+  "vias": [
+   "Hoorn Kersenboogerd"
+  ],
+  "wacht": 29,
+  "wachtWaar": "Hoorn Kersenboogerd",
+  "stappen": [
+   {
+    "tijd": "08:01",
+    "wat": "🚆 Sprinter",
+    "van": "Haarlem",
+    "naar": "Amsterdam Sloterdijk"
+   },
+   {
+    "tijd": "08:25",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Sloterdijk",
+    "naar": "Hoorn Kersenboogerd"
+   },
+   {
+    "tijd": "10:00",
+    "wat": "🚆 Intercity",
+    "van": "Hoorn Kersenboogerd",
+    "naar": "Hoorn"
+   },
+   {
+    "tijd": "10:15",
+    "wat": "🚌 Bus 314",
+    "van": "Hoorn, Station",
+    "naar": "Amsterdam, Centraal Station"
+   }
+  ],
+  "bussen": 1
+ },
+ "leiden-den-haag": {
+  "van": {
+   "naam": "Leiden Centraal",
+   "place": "nl-OpenOV_stoparea:18039",
+   "lat": 52.16635,
+   "lon": 4.48207,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Den Haag Centraal",
+   "place": "nl-OpenOV_stoparea:18217",
+   "lat": 52.08113,
+   "lon": 4.32405,
+   "type": "STOP"
+  },
+  "niveau": 4,
+  "normaal": 11,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 7.8,
+   "normaal": 5.8,
+   "extra": 2.0,
+   "ritten": 2
+  },
+  "duur": 63,
+  "overstappen": 1,
+  "vias": [],
+  "wacht": 14,
+  "wachtWaar": "Zoetermeer, Centrum West",
+  "stappen": [
+   {
+    "tijd": "08:21",
+    "wat": "🚌 Bus 400",
+    "van": "Leiden CS Westzijde",
+    "naar": "Zoetermeer, Centrum West"
+   },
+   {
+    "tijd": "09:05",
+    "wat": "🚊 Tram 34",
+    "van": "Zoetermeer, Centrum West",
+    "naar": "'s-Gravenhage, Centraal Station"
+   }
+  ],
+  "bussen": 1
+ },
+ "utrecht-nijmegen": {
+  "van": {
+   "naam": "Utrecht Centraal",
+   "place": "de-DELFI_000008400621",
+   "lat": 52.0894,
+   "lon": 5.10986,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Nijmegen",
+   "place": "nl-OpenOV_stoparea:17857",
+   "lat": 51.84323,
+   "lon": 5.85303,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 49,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 21.6,
+   "normaal": 14.8,
+   "extra": 6.9,
+   "ritten": 1
+  },
+  "duur": 158,
+  "overstappen": 3,
+  "vias": [
+   "Boxtel"
+  ],
+  "wacht": 42,
+  "wachtWaar": "Boxtel",
+  "stappen": [
+   {
+    "tijd": "08:14",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "'s-Hertogenbosch"
+   },
+   {
+    "tijd": "08:58",
+    "wat": "🚆 Sprinter",
+    "van": "'s-Hertogenbosch",
+    "naar": "Boxtel"
+   },
+   {
+    "tijd": "09:51",
+    "wat": "🚆 Sprinter",
+    "van": "Boxtel",
+    "naar": "'s-Hertogenbosch"
+   },
+   {
+    "tijd": "10:24",
+    "wat": "🚆 Intercity",
+    "van": "'s-Hertogenbosch",
+    "naar": "Nijmegen"
+   }
+  ],
+  "bussen": 0
+ },
+ "arnhem-utrecht": {
+  "van": {
+   "naam": "Arnhem Centraal",
+   "place": "de-DELFI_nl:4:18038",
+   "lat": 51.98478,
+   "lon": 5.901,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Utrecht Centraal",
+   "place": "de-DELFI_000008400621",
+   "lat": 52.0894,
+   "lon": 5.10986,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 32,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 29.3,
+   "normaal": 14.3,
+   "extra": 15.1,
+   "ritten": 3
+  },
+  "duur": 168,
+  "overstappen": 2,
+  "vias": [
+   "Gorinchem"
+  ],
+  "wacht": 36,
+  "wachtWaar": "Gorinchem, Station",
+  "stappen": [
+   {
+    "tijd": "08:31",
+    "wat": "🚆 Intercity",
+    "van": "Arnhem Centraal",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "09:26",
+    "wat": "🚌 Bus 387",
+    "van": "Utrecht, CS Jaarbeurszijde",
+    "naar": "Gorinchem, Station"
+   },
+   {
+    "tijd": "10:41",
+    "wat": "🚌 Bus 387",
+    "van": "Gorinchem, Station",
+    "naar": "Utrecht, CS Jaarbeurszijde"
+   }
+  ],
+  "bussen": 2
+ },
+ "amsterdam-zwolle": {
+  "van": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Zwolle",
+   "place": "nl-OpenOV_stoparea:18000",
+   "lat": 52.50556,
+   "lon": 6.09058,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 70,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 43.0,
+   "normaal": 19.1,
+   "extra": 23.9,
+   "ritten": 2
+  },
+  "duur": 255,
+  "overstappen": 2,
+  "vias": [
+   "Enschede"
+  ],
+  "wacht": 50,
+  "wachtWaar": "Enschede",
+  "stappen": [
+   {
+    "tijd": "08:54",
+    "wat": "🚆 Intercity",
+    "van": "Amsterdam Centraal",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "09:37",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Enschede"
+   },
+   {
+    "tijd": "12:04",
+    "wat": "🚆 RS23",
+    "van": "Enschede",
+    "naar": "Zwolle"
+   }
+  ],
+  "bussen": 0
+ },
+ "den-haag-zwolle": {
+  "van": {
+   "naam": "Den Haag Centraal",
+   "place": "nl-OpenOV_stoparea:18217",
+   "lat": 52.08113,
+   "lon": 4.32405,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Zwolle",
+   "place": "nl-OpenOV_stoparea:18000",
+   "lat": 52.50556,
+   "lon": 6.09058,
+   "type": "STOP"
+  },
+  "niveau": 5,
+  "normaal": 91,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 56.2,
+   "normaal": 24.8,
+   "extra": 31.4,
+   "ritten": 6
+  },
+  "duur": 580,
+  "overstappen": 7,
+  "vias": [
+   "Purmerend",
+   "Roermond"
+  ],
+  "wacht": 54,
+  "wachtWaar": "Roermond",
+  "stappen": [
+   {
+    "tijd": "08:01",
+    "wat": "🚆 Intercity",
+    "van": "Den Haag Centraal",
+    "naar": "Amsterdam Zuid"
+   },
+   {
+    "tijd": "08:59",
+    "wat": "🚇 Metro 52",
+    "van": "Amsterdam, Station Zuid",
+    "naar": "Amsterdam, Noord"
+   },
+   {
+    "tijd": "09:34",
+    "wat": "🚌 Bus 306",
+    "van": "Amsterdam, Noord",
+    "naar": "Purmerend, Station Overwhere"
+   },
+   {
+    "tijd": "10:11",
+    "wat": "🚌 Bus Stopbus ipv trein",
+    "van": "Purmerend Overwhere",
+    "naar": "Purmerend"
+   },
+   {
+    "tijd": "11:01",
+    "wat": "🚌 Bus Stopbus ipv trein",
+    "van": "Purmerend",
+    "naar": "Zaandam"
+   },
+   {
+    "tijd": "11:57",
+    "wat": "🚆 Intercity",
+    "van": "Zaandam",
+    "naar": "Roermond"
+   },
+   {
+    "tijd": "15:02",
+    "wat": "🚆 Intercity",
+    "van": "Roermond",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "16:51",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Zwolle"
+   }
+  ],
+  "bussen": 3
+ },
+ "groningen-maastricht": {
+  "van": {
+   "naam": "Groningen",
+   "place": "eu-blablacar-bus_GRN",
+   "lat": 53.21166,
+   "lon": 6.56626,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Maastricht",
+   "place": "eu-european-sleeper_8400424",
+   "lat": 50.85018,
+   "lon": 5.70525,
+   "type": "STOP"
+  },
+  "niveau": 5,
+  "normaal": 251,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 71.1,
+   "normaal": 31.8,
+   "extra": 39.3,
+   "ritten": 4
+  },
+  "duur": 834,
+  "overstappen": 7,
+  "vias": [
+   "Oldenzaal",
+   "Den Helder"
+  ],
+  "wacht": 68,
+  "wachtWaar": "Den Helder",
+  "stappen": [
+   {
+    "tijd": "08:18",
+    "wat": "🚆 Intercity",
+    "van": "Groningen",
+    "naar": "Zwolle"
+   },
+   {
+    "tijd": "09:52",
+    "wat": "🚆 RS23",
+    "van": "Zwolle",
+    "naar": "Hengelo"
+   },
+   {
+    "tijd": "11:17",
+    "wat": "🚆 RS24",
+    "van": "Hengelo",
+    "naar": "Oldenzaal"
+   },
+   {
+    "tijd": "12:18",
+    "wat": "🚆 RB61 (20364)",
+    "van": "Oldenzaal",
+    "naar": "Hengelo"
+   },
+   {
+    "tijd": "12:53",
+    "wat": "🚆 Intercity",
+    "van": "Hengelo",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "15:09",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Den Helder"
+   },
+   {
+    "tijd": "18:04",
+    "wat": "🚆 Intercity",
+    "van": "Den Helder",
+    "naar": "Utrecht Centraal"
+   },
+   {
+    "tijd": "20:09",
+    "wat": "🚆 Intercity",
+    "van": "Utrecht Centraal",
+    "naar": "Maastricht"
+   }
+  ],
+  "bussen": 0
+ },
+ "amsterdam-almere": {
+  "van": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Almere Centrum",
+   "place": "nl-OpenOV_stoparea:17827",
+   "lat": 52.37502,
+   "lon": 5.2176,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 26,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 16.0,
+   "normaal": 7.3,
+   "extra": 8.7,
+   "ritten": 1
+  },
+  "duur": 139,
+  "overstappen": 2,
+  "vias": [
+   "Baarn"
+  ],
+  "wacht": 47,
+  "wachtWaar": "Baarn",
+  "stappen": [
+   {
+    "tijd": "09:11",
+    "wat": "🚆 Sprinter",
+    "van": "Amsterdam Centraal",
+    "naar": "Baarn"
+   },
+   {
+    "tijd": "10:38",
+    "wat": "🚆 Sprinter",
+    "van": "Baarn",
+    "naar": "Weesp"
+   },
+   {
+    "tijd": "11:11",
+    "wat": "🚆 Sprinter",
+    "van": "Weesp",
+    "naar": "Almere Centrum"
+   }
+  ],
+  "bussen": 0
+ },
+ "rotterdam-breda": {
+  "van": {
+   "naam": "Rotterdam Centraal",
+   "place": "fr-eurostar-gtfs-plan-de-transport-et-temps-reel_rotterdam_centraal_station_area",
+   "lat": 51.92368,
+   "lon": 4.4705,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Breda",
+   "place": "nl-OpenOV_stoparea:17911",
+   "lat": 51.59504,
+   "lon": 4.77987,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 22,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 27.1,
+   "normaal": 11.7,
+   "extra": 15.4,
+   "ritten": 2
+  },
+  "duur": 160,
+  "overstappen": 3,
+  "vias": [
+   "Woerden"
+  ],
+  "wacht": 30,
+  "wachtWaar": "Woerden",
+  "stappen": [
+   {
+    "tijd": "08:54",
+    "wat": "🚆 Sprinter",
+    "van": "Rotterdam Centraal",
+    "naar": "Woerden"
+   },
+   {
+    "tijd": "10:01",
+    "wat": "🚆 Sprinter",
+    "van": "Woerden",
+    "naar": "Gouda"
+   },
+   {
+    "tijd": "10:37",
+    "wat": "🚆 Intercity",
+    "van": "Gouda",
+    "naar": "Rotterdam Centraal"
+   },
+   {
+    "tijd": "11:10",
+    "wat": "🚆 EC 9228",
+    "van": "Rotterdam Centraal (NL)",
+    "naar": "Breda (NL)"
+   }
+  ],
+  "bussen": 0
+ },
+ "amersfoort-amsterdam": {
+  "van": {
+   "naam": "Amersfoort Centraal",
+   "place": "de-DELFI_000008400055",
+   "lat": 52.15346,
+   "lon": 5.37391,
+   "type": "STOP"
+  },
+  "naar": {
+   "naam": "Amsterdam Centraal",
+   "place": "de-DELFI_000008400058",
+   "lat": 52.37919,
+   "lon": 4.89943,
+   "type": "STOP"
+  },
+  "niveau": 3,
+  "normaal": 43,
+  "datum": "2026-12-02",
+  "kosten": {
+   "totaal": 19.0,
+   "normaal": 11.4,
+   "extra": 7.6,
+   "ritten": 1
+  },
+  "duur": 177,
+  "overstappen": 2,
+  "vias": [
+   "Uitgeest"
+  ],
+  "wacht": 36,
+  "wachtWaar": "Uitgeest",
+  "stappen": [
+   {
+    "tijd": "09:01",
+    "wat": "🚆 Sprinter",
+    "van": "Amersfoort Centraal",
+    "naar": "Amsterdam Muiderpoort"
+   },
+   {
+    "tijd": "10:06",
+    "wat": "🚆 Sprinter",
+    "van": "Amsterdam Muiderpoort",
+    "naar": "Uitgeest"
+   },
+   {
+    "tijd": "11:18",
+    "wat": "🚆 Sprinter",
+    "van": "Uitgeest",
+    "naar": "Amsterdam Centraal"
+   }
+  ],
+  "bussen": 0
+ }
+}
