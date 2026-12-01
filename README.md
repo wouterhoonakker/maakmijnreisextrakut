@@ -41,7 +41,7 @@ Open daarna http://localhost:8765.
    - Build output directory: `public`
 3. Voeg na de eerste deploy bij **Custom domains** `maakmijnreisextrakut.nl` én `www.maakmijnreisextrakut.nl` toe. Omdat het domein al in Cloudflare zit, regelt Cloudflare de DNS automatisch.
 4. Zet het adres `hallo@maakmijnreisextrakut.nl` door via **Email → Email Routing**. Transitous vraagt om een contactadres op de site.
-5. Live: https://maakmijnreisextrakut.pages.dev — repo: https://github.com/wouterhoonakker/maakmijnreisextrakut
+5. Live: https://maakmijnreisextrakut.nl (www stuurt door) — repo: https://github.com/wouterhoonakker/maakmijnreisextrakut
 
 ## Spelregels van Transitous (belangrijk)
 
