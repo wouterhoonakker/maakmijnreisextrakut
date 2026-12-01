@@ -1,113 +1,140 @@
-// Deelkaartje (1080×1350 PNG) voor WhatsApp, Instagram en de familie-app.
+// Deelkaartje (1080×1350 PNG) voor WhatsApp, Instagram en de familie-app — met de echte kaart.
 import { duurTekst, kutLabel, euro } from "./kut.js";
 
-const GEEL = "#ffcc22", BLAUW = "#142b6f", ROOD = "#d7263d", GRIJS = "#6b7290", LICHT = "#f3f4f8";
+const GEEL = "#ffc917", BLAUW = "#07226b", ROOD = "#d6002a", GRIJS = "#565c72", LICHT = "#f3f4f7", GROEN = "#0f9c4a";
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const tijdFmt = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
+const datumFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Amsterdam" });
 
 function afgerond(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
 }
 
-function tekstPassend(ctx, tekst, maxBreedte, grootte, gewicht = 800) {
+function tekstPassend(ctx, tekst, maxBreedte, grootte, gewicht = 800, min = 24) {
   let g = grootte;
-  do { ctx.font = `${gewicht} ${g}px ${FONT}`; g -= 2; } while (ctx.measureText(tekst).width > maxBreedte && g > 18);
+  do { ctx.font = `${gewicht} ${g}px ${FONT}`; g -= 2; } while (ctx.measureText(tekst).width > maxBreedte && g > min);
 }
 
-function regels(ctx, tekst, maxBreedte) {
-  const woorden = tekst.split(" ");
-  const out = [];
-  let r = "";
-  for (const w of woorden) {
-    const test = r ? r + " " + w : w;
-    if (ctx.measureText(test).width > maxBreedte && r) { out.push(r); r = w; } else r = test;
-  }
-  if (r) out.push(r);
-  return out;
+function logo(ctx, x, y, schaal) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(schaal, schaal);
+  ctx.strokeStyle = BLAUW; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(4, 30); ctx.bezierCurveTo(14, 30, 12, 8, 24, 8); ctx.bezierCurveTo(36, 8, 30, 34, 40, 32); ctx.bezierCurveTo(50, 30, 46, 6, 60, 10); ctx.stroke();
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(52, 4); ctx.lineTo(61, 10); ctx.lineTo(53, 17); ctx.stroke();
+  ctx.restore();
 }
 
-export async function maakKaartje({ it, info, score, badges, vias, van, naar, niveauInfo, vormPunten }) {
+// Kaartbeeld "cover" in het vak tekenen (midden uitsnijden).
+function tekenCover(ctx, beeld, x, y, w, h) {
+  const sw = beeld.width, sh = beeld.height, doel = w / h, bron = sw / sh;
+  let sx = 0, sy = 0, cw = sw, ch = sh;
+  if (bron > doel) { cw = sh * doel; sx = (sw - cw) / 2; } else { ch = sw / doel; sy = (sh - ch) / 2; }
+  ctx.drawImage(beeld, sx, sy, cw, ch, x, y, w, h);
+}
+
+// Terugval zonder kaart: route als lijn tekenen.
+function tekenLijn(ctx, it, van, naar, vormPunten, x, y, w, h) {
+  ctx.fillStyle = "#e9ecf3"; ctx.fillRect(x, y, w, h);
+  const pts = vormPunten(it, van, naar, w, h, 60).map(([px, py]) => [px + x, py + y]);
+  ctx.setLineDash([12, 12]); ctx.strokeStyle = GRIJS; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.lineTo(...pts[pts.length - 1]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 14; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke();
+  ctx.strokeStyle = BLAUW; ctx.lineWidth = 8; ctx.stroke();
+  [[pts[0], GROEN], [pts[pts.length - 1], ROOD]].forEach(([p, kleur]) => {
+    ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, Math.PI * 2); ctx.fillStyle = kleur; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.stroke();
+  });
+}
+
+export async function maakKaartje({ it, info, score, badges, vias, van, naar, niveauInfo, vormPunten, kaartBeeld }) {
   const W = 1080, H = 1350, P = 64;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const ctx = c.getContext("2d");
-
-  // achtergrond
-  ctx.fillStyle = LICHT; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = GEEL; ctx.fillRect(0, 0, W, 150);
-
-  // logo
-  ctx.strokeStyle = BLAUW; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.save(); ctx.translate(P, 45); ctx.scale(1.4, 1.4);
-  ctx.beginPath(); ctx.moveTo(4, 30); ctx.bezierCurveTo(14, 30, 12, 8, 24, 8); ctx.bezierCurveTo(36, 8, 30, 34, 40, 32); ctx.bezierCurveTo(50, 30, 46, 6, 60, 10); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(52, 4); ctx.lineTo(61, 10); ctx.lineTo(53, 17); ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle = BLAUW; ctx.font = `700 40px ${FONT}`; ctx.textBaseline = "middle";
-  ctx.fillText("maakmijnreisextrakut.nl", P + 110, 75);
-
-  // van → naar
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = GRIJS; ctx.font = `600 34px ${FONT}`;
-  ctx.fillText("Mijn reis van", P, 230);
-  tekstPassend(ctx, van.naam, 580, 60);
-  ctx.fillStyle = BLAUW; ctx.fillText(van.naam, P, 295);
-  ctx.fillStyle = GRIJS; ctx.font = `600 34px ${FONT}`; ctx.fillText("naar", P, 345);
-  tekstPassend(ctx, naar.naam, 580, 60);
-  ctx.fillStyle = BLAUW; ctx.fillText(naar.naam, P, 410);
 
-  // grote reistijd
-  ctx.fillStyle = ROOD; ctx.font = `900 150px ${FONT}`;
-  ctx.fillText(duurTekst(info.duur), P, 570);
-  ctx.fillStyle = GRIJS; ctx.font = `600 36px ${FONT}`;
-  ctx.fillText(`in plaats van ±${duurTekst(info.normaal)} · ${info.overstappen} overstappen`, P, 625);
-  if (info.kosten) { ctx.fillStyle = ROOD; ctx.font = `700 34px ${FONT}`; ctx.fillText(`± ${euro(info.kosten.totaal)} (${euro(info.kosten.extra)} extra)`, P, 672); }
+  // achtergrond + gele kop
+  ctx.fillStyle = LICHT; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = GEEL; ctx.fillRect(0, 0, W, 130);
+  logo(ctx, P, 42, 1.45);
+  ctx.fillStyle = BLAUW; ctx.font = `700 38px ${FONT}`; ctx.textBaseline = "middle";
+  ctx.fillText("maakmijnreisextrakut.nl", P + 108, 68);
+  ctx.textBaseline = "alphabetic";
 
-  // vorm rechts
-  const vx = 680, vy = 186, vw = 336, vh = 250;
-  ctx.fillStyle = "#fff"; afgerond(ctx, vx, vy, vw, vh, 24); ctx.fill();
-  const pts = vormPunten(it, van, naar, vw, vh, 26).map(([x, y]) => [x + vx, y + vy]);
-  ctx.setLineDash([10, 10]); ctx.strokeStyle = GRIJS; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.lineTo(...pts[pts.length - 1]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.strokeStyle = BLAUW; ctx.lineWidth = 9; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke();
-  ctx.strokeStyle = GEEL; ctx.lineWidth = 5; ctx.stroke();
-  [[pts[0], "#1f9d55"], [pts[pts.length - 1], ROOD]].forEach(([p, kleur]) => {
-    ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, Math.PI * 2); ctx.fillStyle = kleur; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
-  });
+  // traject
+  const titel = `${van.naam} → ${naar.naam}`;
+  tekstPassend(ctx, titel, W - 2 * P, 58, 800, 34);
+  ctx.fillStyle = BLAUW; ctx.fillText(titel, P, 212);
+  ctx.fillStyle = GRIJS; ctx.font = `600 30px ${FONT}`;
+  ctx.fillText(`${datumFmt.format(new Date(it.startTime))} · ${tijdFmt.format(new Date(it.startTime))} → ${tijdFmt.format(new Date(it.endTime))}`, P, 260);
 
-  // meter
-  const my = 690;
-  ctx.fillStyle = BLAUW; ctx.font = `800 40px ${FONT}`;
-  ctx.fillText("Kutheid", P, my + 40);
-  ctx.textAlign = "right"; ctx.fillText(`${score}/100`, W - P, my + 40); ctx.textAlign = "left";
-  ctx.fillStyle = "#fff"; afgerond(ctx, P, my + 62, W - 2 * P, 40, 20); ctx.fill();
-  const grad = ctx.createLinearGradient(P, 0, W - P, 0);
-  grad.addColorStop(0, "#1f9d55"); grad.addColorStop(0.45, GEEL); grad.addColorStop(1, ROOD);
-  ctx.fillStyle = grad; afgerond(ctx, P, my + 62, Math.max(40, (W - 2 * P) * score / 100), 40, 20); ctx.fill();
-  ctx.fillStyle = ROOD; ctx.font = `800 38px ${FONT}`;
-  ctx.fillText(`${kutLabel(score)} ${niveauInfo.emoji}`, P, my + 160);
-
-  // route
+  // grote reistijd links, context rechts
+  ctx.fillStyle = ROOD; ctx.font = `900 136px ${FONT}`;
+  ctx.fillText(duurTekst(info.duur), P - 4, 405);
+  ctx.textAlign = "right";
   ctx.fillStyle = GRIJS; ctx.font = `600 32px ${FONT}`;
-  const route = [];
-  it.legs.forEach((l) => { if (l.mode !== "WALK") { if (route[route.length - 1] !== l.from.name) route.push(l.from.name); route.push(l.to.name); } });
-  let routeRegels = regels(ctx, "Via " + route.slice(1, -1).join(" → "), W - 2 * P);
-  if (route.length <= 2) routeRegels = [vias.length ? "Via " + vias.map((v) => v.n).join(" en ") : "Rechtstreeks, maar dan trager"];
-  routeRegels.slice(0, 3).forEach((r, i) => ctx.fillText(i === 2 && routeRegels.length > 3 ? r + " …" : r, P, my + 225 + i * 44));
+  ctx.fillText(`in plaats van ±${duurTekst(info.normaal)}`, W - P, 345);
+  ctx.fillStyle = BLAUW; ctx.font = `800 34px ${FONT}`;
+  const ov = info.overstappen === 1 ? "1 overstap" : `${info.overstappen} overstappen`;
+  ctx.fillText(info.kosten ? `${euro(info.kosten.totaal)} · ${ov}` : ov, W - P, 395);
+  ctx.textAlign = "left";
+
+  // kaart
+  const mx = P, my = 440, mw = W - 2 * P, mh = 470;
+  ctx.save();
+  afgerond(ctx, mx, my, mw, mh, 28); ctx.clip();
+  let metKaart = false;
+  if (kaartBeeld) {
+    try { tekenCover(ctx, kaartBeeld, mx, my, mw, mh); metKaart = true; } catch { metKaart = false; }
+  }
+  if (!metKaart) tekenLijn(ctx, it, van, naar, vormPunten, mx, my, mw, mh);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(7,34,107,.12)"; ctx.lineWidth = 2; afgerond(ctx, mx, my, mw, mh, 28); ctx.stroke();
+
+  // omweg-label linksboven op de kaart
+  if (vias.length) {
+    const tekst = `🗺️ Via ${vias.map((v) => v.n).join(" en ")}`;
+    ctx.font = `800 28px ${FONT}`;
+    const tw = Math.min(ctx.measureText(tekst).width, mw - 60);
+    ctx.fillStyle = "rgba(255,255,255,.94)"; afgerond(ctx, mx + 20, my + 20, tw + 36, 52, 26); ctx.fill();
+    ctx.fillStyle = BLAUW; ctx.fillText(tekst, mx + 38, my + 56, mw - 60);
+  }
+  // bronvermelding (verplicht bij OSM-data)
+  if (metKaart) {
+    const bron = "© OpenFreeMap © OpenMapTiles © OpenStreetMap";
+    ctx.font = `500 17px ${FONT}`;
+    const bw = ctx.measureText(bron).width + 16;
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(mx + mw - bw - 12, my + mh - 34, bw, 24);
+    ctx.fillStyle = GRIJS; ctx.fillText(bron, mx + mw - bw - 4, my + mh - 16);
+  }
+
+  // kutheid
+  const ky = 965;
+  ctx.fillStyle = BLAUW; ctx.font = `800 36px ${FONT}`;
+  ctx.fillText("Kutheid", P, ky);
+  ctx.textAlign = "right"; ctx.fillText(`${score}/100`, W - P, ky); ctx.textAlign = "left";
+  ctx.fillStyle = "#e3e6ee"; afgerond(ctx, P, ky + 20, W - 2 * P, 26, 13); ctx.fill();
+  const grad = ctx.createLinearGradient(P, 0, W - P, 0);
+  grad.addColorStop(0, GROEN); grad.addColorStop(0.45, GEEL); grad.addColorStop(1, ROOD);
+  ctx.fillStyle = grad; afgerond(ctx, P, ky + 20, Math.max(26, (W - 2 * P) * score / 100), 26, 13); ctx.fill();
+  ctx.fillStyle = ROOD; ctx.font = `800 34px ${FONT}`;
+  ctx.fillText(`${kutLabel(score)} ${niveauInfo.emoji}`, P, ky + 92);
 
   // badges
-  const by = 1050;
+  const by = 1085, bh = 82, bw2 = (W - 2 * P - 16) / 2;
   badges.slice(0, 4).forEach((b, i) => {
-    const kol = i % 2, rij = Math.floor(i / 2);
-    const x = P + kol * ((W - 2 * P) / 2 + 8), y = by + rij * 110, bw = (W - 2 * P) / 2 - 8;
-    ctx.fillStyle = "#fff"; afgerond(ctx, x, y, bw, 94, 20); ctx.fill();
-    ctx.font = `56px ${FONT}`; ctx.fillText(b.e, x + 18, y + 67);
-    ctx.fillStyle = BLAUW; tekstPassend(ctx, b.t, bw - 110, 34, 800); ctx.fillText(b.t, x + 96, y + 60);
+    const x = P + (i % 2) * (bw2 + 16), y = by + Math.floor(i / 2) * (bh + 12);
+    ctx.fillStyle = "#fff"; afgerond(ctx, x, y, bw2, bh, 20); ctx.fill();
+    ctx.font = `46px ${FONT}`; ctx.fillStyle = BLAUW; ctx.fillText(b.e, x + 18, y + 58);
+    tekstPassend(ctx, b.t, bw2 - 100, 30, 800, 20); ctx.fillText(b.t, x + 84, y + 52);
   });
 
   // voet
-  ctx.fillStyle = BLAUW; ctx.fillRect(0, H - 70, W, 70);
+  ctx.fillStyle = BLAUW; ctx.fillRect(0, H - 66, W, 66);
   ctx.fillStyle = "#fff"; ctx.font = `700 30px ${FONT}`; ctx.textAlign = "center";
-  ctx.fillText("Ook zin in ellende? maakmijnreisextrakut.nl", W / 2, H - 25);
+  ctx.fillText("Ook zin in ellende? maakmijnreisextrakut.nl", W / 2, H - 23);
+  ctx.textAlign = "left";
 
   return new Promise((res) => c.toBlob(res, "image/png"));
 }

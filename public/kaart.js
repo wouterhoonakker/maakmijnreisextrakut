@@ -3,7 +3,7 @@ const ML = "https://unpkg.com/maplibre-gl@4.7.1/dist";
 const STIJL = "https://tiles.openfreemap.org/styles/positron";
 const KLEUR = { trein: "#07226b", bus: "#e6007e", tram: "#0a8fd0", lopen: "#8a90a6" };
 
-let laden, kaart, klaar;
+let laden, kaart, klaar, grenzen, houderEl;
 
 function laadMapLibre() {
   if (window.maplibregl) return Promise.resolve(window.maplibregl);
@@ -85,6 +85,7 @@ function lagen(m) {
 export async function tekenKaart(houder, it, van, naar, vias) {
   const maplibregl = await laadMapLibre();
   const g = geojson(it, van, naar, vias);
+  grenzen = g.grenzen; houderEl = houder;
   const passend = () => kaart.fitBounds([[g.grenzen[0], g.grenzen[1]], [g.grenzen[2], g.grenzen[3]]], { padding: 48, duration: 0, maxZoom: 13 });
 
   if (!kaart) {
@@ -92,6 +93,7 @@ export async function tekenKaart(houder, it, van, naar, vias) {
       container: houder, style: STIJL, attributionControl: { compact: true },
       bounds: [[g.grenzen[0], g.grenzen[1]], [g.grenzen[2], g.grenzen[3]]], fitBoundsOptions: { padding: 48, maxZoom: 13 },
       cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+      preserveDrawingBuffer: true, // nodig om de kaart op het deelkaartje te zetten
       locale: { "CooperativeGesturesHandler.WindowsHelpText": "Gebruik Ctrl + scroll om te zoomen", "CooperativeGesturesHandler.MacHelpText": "Gebruik ⌘ + scroll om te zoomen", "CooperativeGesturesHandler.MobileHelpText": "Gebruik twee vingers om de kaart te bewegen" },
     });
     kaart.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -105,6 +107,44 @@ export async function tekenKaart(houder, it, van, naar, vias) {
     for (const [id, data] of Object.entries(g)) if (id !== "grenzen") kaart.getSource(id).setData(data);
     kaart.resize();
     passend();
+  }
+}
+
+// Kaartbeeld voor het deelkaartje. Geeft null als er (nog) geen bruikbare kaart is.
+const wachtOpRust = () => new Promise((ok) => { if (kaart.loaded() && !kaart.isMoving() && kaart.areTilesLoaded()) ok(); else { kaart.once("idle", ok); setTimeout(ok, 3000); } });
+
+// verhouding = hoogte / breedte van het vak op het deelkaartje.
+export async function kaartBeeld(verhouding = 0.5, doelBreedte = 952) {
+  if (!kaart || !houderEl || !houderEl.offsetWidth) return null;
+  const oudeHoogte = houderEl.style.height;
+  try {
+    await klaar;
+    // Even dezelfde verhouding als het kaartje, zodat begin en eind er allebei op staan.
+    houderEl.style.height = Math.round(houderEl.offsetWidth * verhouding) + "px";
+    // Scherp renderen op de breedte van het kaartje (niet op schermresolutie).
+    kaart.setPixelRatio?.(Math.max(window.devicePixelRatio || 1, doelBreedte / houderEl.offsetWidth));
+    kaart.setLayoutProperty("omweg-label", "visibility", "none"); // het kaartje heeft al een "Via …"-label
+    kaart.resize();
+    kaart.fitBounds([[grenzen[0], grenzen[1]], [grenzen[2], grenzen[3]]], { padding: 40, duration: 0, maxZoom: 13 });
+    await wachtOpRust();
+    const bron = kaart.getCanvas();
+    if (!bron.width || !bron.height) return null;
+    // Kopie maken; dit gooit een fout als het canvas "tainted" is.
+    const kopie = document.createElement("canvas");
+    kopie.width = bron.width; kopie.height = bron.height;
+    const ctx = kopie.getContext("2d");
+    ctx.drawImage(bron, 0, 0);
+    ctx.getImageData(0, 0, 1, 1);
+    return kopie;
+  } catch (e) {
+    console.warn("kaartbeeld", e);
+    return null;
+  } finally {
+    houderEl.style.height = oudeHoogte;
+    kaart.setPixelRatio?.(window.devicePixelRatio || 1);
+    kaart.setLayoutProperty("omweg-label", "visibility", "visible");
+    kaart.resize();
+    kaart.fitBounds([[grenzen[0], grenzen[1]], [grenzen[2], grenzen[3]]], { padding: 48, duration: 0, maxZoom: 13 });
   }
 }
 

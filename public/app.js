@@ -2,7 +2,7 @@ import { NIVEAUS, kiesOmwegen, planUrl, pogingen, geocode, slechtste, kutLabel, 
 import { maakKaartje } from "./kaartje.js";
 import { haalWeer, weerTekst } from "./weer.js";
 import { briefTekst, maakBriefPlaatje } from "./brief.js";
-import { tekenKaart, kaartResize } from "./kaart.js";
+import { tekenKaart, kaartResize, kaartBeeld } from "./kaart.js";
 
 const $ = (id) => document.getElementById(id);
 const TZ = "Europe/Amsterdam";
@@ -596,7 +596,8 @@ $("kopieer").addEventListener("click", async () => {
 });
 $("deel-kaart").addEventListener("click", async () => {
   const r = staat.resultaat;
-  const blob = await maakKaartje({ ...r, van: staat.van, naar: staat.naar, niveauInfo: NIVEAUS[r.niveau], vormPunten });
+  const beeld = await kaartBeeld(470 / 952); // zelfde verhouding als het kaartvak op het deelkaartje
+  const blob = await maakKaartje({ ...r, van: staat.van, naar: staat.naar, niveauInfo: NIVEAUS[r.niveau], vormPunten, kaartBeeld: beeld });
   await deelOfDownload(blob, "mijn-kutreis.png", deelTekst());
 });
 
