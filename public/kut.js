@@ -6,6 +6,7 @@ export const API = "https://api.transitous.org";
 // Treinen/bussen die gewoon met een OV-chipkaart/OVpay te doen zijn. Geen FlixBus, geen ICE.
 const OV_MODES = ["REGIONAL_RAIL", "SUBURBAN", "LONG_DISTANCE", "BUS", "TRAM", "SUBWAY", "FERRY"];
 const TRAAG_MODES = ["REGIONAL_RAIL", "SUBURBAN", "BUS", "TRAM", "SUBWAY", "FERRY"];
+const BUS_MODES = ["BUS", "TRAM", "SUBWAY", "FERRY"];
 
 export const NIVEAUS = [
   null,
@@ -13,25 +14,25 @@ export const NIVEAUS = [
     naam: "Licht irritant",
     emoji: "😒",
     uitleg: "Een piepklein ommetje en wat extra overstaptijd. Subtiel. Passief-agressief.",
-    vias: 1, extra: (d) => [Math.max(4, 0.15 * d), Math.max(15, 0.4 * d)], stay: 5, extraOverstap: 5, factor: 1, modes: OV_MODES,
+    vias: 1, extra: (d) => [Math.max(3, 0.15 * d), Math.max(10, 0.4 * d)], stay: 5, extraOverstap: 5, factor: 1, modes: OV_MODES,
   },
   {
     naam: "Vervelend",
     emoji: "😤",
     uitleg: "Een klein ommetje. Je merkt het pas als het te laat is.",
-    vias: 1, extra: (d) => [Math.max(8, 0.25 * d), Math.max(30, 0.7 * d)], stay: 8, extraOverstap: 5, factor: 1, modes: OV_MODES,
+    vias: 1, extra: (d) => [Math.max(6, 0.25 * d), Math.max(20, 0.7 * d)], stay: 8, extraOverstap: 5, factor: 1, modes: OV_MODES,
   },
   {
     naam: "Echt kut",
     emoji: "🤬",
     uitleg: "Je gaat ergens heen waar je nooit heen wilde. Met overstappen.",
-    vias: 1, extra: (d) => [Math.max(25, 0.6 * d), Math.max(80, 1.5 * d)], stay: 18, extraOverstap: 8, factor: 1.5, modes: TRAAG_MODES,
+    vias: 1, extra: (d) => [Math.max(15, 0.6 * d), Math.max(60, 1.5 * d)], stay: 18, extraOverstap: 8, factor: 1.5, modes: TRAAG_MODES,
   },
   {
     naam: "Treinvervangend busvervoer",
     emoji: "🚌",
-    uitleg: "Twee omwegen, geen intercitydirect, en elke overstap duurt een eeuwigheid.",
-    vias: 2, extra: (d) => [Math.max(50, 1.0 * d), Math.max(130, 2.2 * d)], stay: 15, extraOverstap: 10, factor: 2, modes: TRAAG_MODES,
+    uitleg: "Geen treinen. Alleen bus, tram en metro, met een omweg. Lukt dat echt niet, dan krijg je een stoptrein als troostprijs.",
+    vias: 1, extra: (d) => [Math.max(10, 0.3 * d), Math.max(40, 0.8 * d)], stay: 10, extraOverstap: 8, factor: 1.5, modes: BUS_MODES, noodModes: TRAAG_MODES,
   },
   {
     naam: "Ik haat mezelf",
@@ -97,15 +98,24 @@ export function kiesOmwegen(van, naar, niveau, seed) {
   return beste;
 }
 
+// ---------- pogingen ----------
+export function pogingen(niveau, vias) {
+  const cfg = NIVEAUS[niveau];
+  const lijst = [{ vias, modes: cfg.modes }];
+  if (vias.length) lijst.push({ vias: vias.slice(0, -1), modes: cfg.modes });
+  if (cfg.noodModes) lijst.push({ vias: [], modes: cfg.noodModes, nood: true });
+  return lijst.slice(0, 3);
+}
+
 // ---------- API ----------
-export function planUrl({ van, naar, tijd, niveau, vias, aantal = 5 }) {
+export function planUrl({ van, naar, tijd, niveau, vias, aantal = 5, modes }) {
   const cfg = NIVEAUS[niveau];
   const p = new URLSearchParams({
     fromPlace: van.place,
     toPlace: naar.place,
     time: tijd.toISOString(),
     numItineraries: String(aantal),
-    transitModes: cfg.modes.join(","),
+    transitModes: (modes || cfg.modes).join(","),
     additionalTransferTime: String(cfg.extraOverstap),
     transferTimeFactor: String(cfg.factor),
     language: "nl",
@@ -125,6 +135,7 @@ export async function geocode(tekst, signal) {
   return data
     .filter((g) => g.country === "NL" || !g.country)
     .filter((g) => !/^(eu-flixbus|eu-blablacar|fr-eurostar)/.test(g.id || "") || g.type !== "STOP" || (g.modes || []).includes("REGIONAL_RAIL"))
+    .filter((g, i, arr) => arr.findIndex((x) => sleutel(x) === sleutel(g)) === i)
     .slice(0, 7)
     .map((g) => ({
       naam: g.name,
@@ -136,6 +147,8 @@ export async function geocode(tekst, signal) {
     }));
 }
 
+const sleutel = (g) => (g.name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + "|" + g.type;
+
 function plaatsNaam(g) {
   const a = (g.areas || []).find((x) => x.default) || (g.areas || []).find((x) => x.adminLevel === 8);
   return a && !g.name.includes(a.name) ? a.name : "";
@@ -146,7 +159,7 @@ const isOV = (l) => l.mode !== "WALK" && l.mode !== "BIKE" && l.mode !== "CAR";
 const min = (ms) => Math.round(ms / 60000);
 const t = (s) => new Date(s).getTime();
 
-export function analyseer(it, van, naar) {
+export function analyseer(it, van, naar, vertrek) {
   const legs = it.legs;
   const ov = legs.filter(isOV);
   const stappen = [];
@@ -159,8 +172,8 @@ export function analyseer(it, van, naar) {
       const volgende = legs.slice(i + 1).find(isOV);
       if (volgende) {
         const wacht = min(t(volgende.startTime) - t(l.endTime));
-        stappen.push({ soort: "overstap", waar: l.to.name, naar: volgende.from.name, min: wacht });
-        if (wacht > langsteWacht.min) langsteWacht = { min: wacht, waar: l.to.name };
+        stappen.push({ soort: "overstap", waar: l.to.name, naar: volgende.from.name, min: wacht, lat: l.to.lat, lon: l.to.lon, tijd: l.endTime });
+        if (wacht > langsteWacht.min) langsteWacht = { min: wacht, waar: l.to.name, lat: l.to.lat, lon: l.to.lon, tijd: l.endTime };
       }
     } else {
       const m = min(t(l.endTime) - t(l.startTime));
@@ -183,6 +196,10 @@ export function analyseer(it, van, naar) {
   const uurAankomst = Number(new Intl.DateTimeFormat("nl-NL", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Amsterdam" }).format(aankomst));
   const stations = ov.flatMap((l) => [l.from.name, l.to.name]);
   const dejaVu = [...new Set(stations)].find((s) => stations.filter((x) => x === s).length > 2);
+  const vervanger = ov.find((l) => /ipv trein|i\.p\.v\. trein|treinvervang/i.test([naamVan(l), l.routeShortName, l.headsign, l.routeLongName].join(" ")));
+  const treinen = ov.filter((l) => /RAIL|SUBURBAN/.test(l.mode)).length;
+  // Hoe lang je al op het station staat voordat de reis begint.
+  const voorWacht = vertrek ? Math.max(0, min(t(it.startTime) - vertrek.getTime())) : 0;
 
   let score =
     Math.min(40, Math.max(0, (duur / normaal - 1) * 18)) +
@@ -190,10 +207,12 @@ export function analyseer(it, van, naar) {
     Math.min(15, langsteWacht.min / 2) +
     Math.min(12, bussen * 4) +
     (uurAankomst >= 23 || uurAankomst < 5 ? 8 : 0) +
-    (loopMin > 12 ? 4 : 0);
+    (loopMin > 12 ? 4 : 0) +
+    // Alleen als er echt niks eerder ging; we kiezen niet expres een latere trein.
+    Math.min(10, Math.max(0, voorWacht - 75) / 12);
   score = Math.max(3, Math.min(100, Math.round(score)));
 
-  const info = { duur, normaal, overstappen: it.transfers, langsteWacht, bussen, sprinters, intercitys, loopMin, uurAankomst, stations, dejaVu, d };
+  const info = { duur, normaal, overstappen: it.transfers, langsteWacht, bussen, sprinters, intercitys, loopMin, uurAankomst, stations, dejaVu, d, vervanger: !!vervanger, treinen, voorWacht };
   return { it, stappen, score, info, badges: badges(info, ov) };
 }
 
@@ -211,7 +230,10 @@ function badges(i, ov) {
   if (i.langsteWacht.min >= 15) b.push({ e: "🧊", t: "Perronpoëet", u: `${i.langsteWacht.min} minuten genieten van ${i.langsteWacht.waar}.` });
   if (i.overstappen >= 4) b.push({ e: "🔁", t: "Overstapkampioen", u: `${i.overstappen} keer overstappen. Je kent de stationsjingle nu uit je hoofd.` });
   else if (i.overstappen >= 2) b.push({ e: "🏃", t: "Overstapper", u: `${i.overstappen} overstappen. Rennen is optioneel, wachten niet.` });
-  if (i.bussen >= 2) b.push({ e: "🚌", t: "Busbaron", u: `${i.bussen} bussen. Altijd een plekje achterin.` });
+  if (i.vervanger) b.push({ e: "🚧", t: "Echte treinvervanger", u: "Er zit een échte treinvervangende bus in je reis. Dit hebben wij niet eens verzonnen." });
+  if (i.bussen >= 2 && !i.treinen) b.push({ e: "🚌", t: "Trein? Nooit van gehoord", u: `${i.bussen} bussen en geen enkele trein. Zoals bedoeld.` });
+  else if (i.bussen >= 2) b.push({ e: "🚌", t: "Busbaron", u: `${i.bussen} bussen. Altijd een plekje achterin.` });
+  if (i.voorWacht >= 60) b.push({ e: "🪑", t: "Wachtkamerkampioen", u: `Je staat ${Math.floor(i.voorWacht / 60)} uur en ${i.voorWacht % 60} minuten op het station voordat je reis überhaupt begint.` });
   if (i.sprinters >= 2 && !i.intercitys) b.push({ e: "🐌", t: "Sprinterspecialist", u: "Alleen maar Sprinters. Je stopt overal. Echt overal." });
   if (i.dejaVu) b.push({ e: "🔮", t: "Déjà vu", u: `Je komt meerdere keren langs ${i.dejaVu}. Zwaai even.` });
   if (heeft(s, /lelystad|almere|dronten/i)) b.push({ e: "🌾", t: "Polderpionier", u: `Een wandeling door de Flevopolder, via ${heeft(s, /lelystad|almere|dronten/i)}.` });
@@ -229,15 +251,22 @@ function badges(i, ov) {
   return b;
 }
 
+// "Schiedam, Schiedam Centrum" → "Schiedam Centrum"; "Utrecht, CS Jaarbeurszijde" blijft.
+export function netteNaam(naam = "") {
+  const m = naam.match(/^([^,]+),\s*(.+)$/);
+  return m && m[2].toLowerCase().startsWith(m[1].toLowerCase()) ? m[2] : naam;
+}
+
 // Kies de slechtste reis. Hoe hoger de score, hoe beter (dus slechter).
 export function slechtste(itineraries, van, naar, vertrek) {
   let kandidaten = itineraries.filter((it) => !it.legs.some((l) => l.mode === "COACH"));
+  kandidaten.forEach((it) => it.legs.forEach((l) => { l.from.name = netteNaam(l.from.name); l.to.name = netteNaam(l.to.name); }));
   // We maken je reis kut, maar je vertrekt wel ongeveer wanneer je wilde.
   if (vertrek) {
     const opTijd = kandidaten.filter((it) => t(it.startTime) - vertrek.getTime() <= 75 * 60000);
     if (opTijd.length) kandidaten = opTijd;
   }
-  const geanalyseerd = kandidaten.map((it) => analyseer(it, van, naar));
+  const geanalyseerd = kandidaten.map((it) => analyseer(it, van, naar, vertrek));
   geanalyseerd.sort((a, b) => b.score - a.score || b.info.duur - a.info.duur);
   return geanalyseerd[0] || null;
 }
