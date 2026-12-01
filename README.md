@@ -1,0 +1,60 @@
+# maakmijnreisextrakut.nl
+
+De reisplanner die je OV-reis zo slecht mogelijk maakt. Omwegen, stoptreinen, eindeloze overstappen, en toch echt rijdbaar.
+
+## Hoe het werkt
+
+- Volledig statische site (HTML/CSS/JS, geen build-stap, geen server).
+- Reisdata komt live uit de [Transitous](https://transitous.org) MOTIS-API (`api.transitous.org`). Die dekt alle NL-dienstregelingen: NS, Arriva, Qbuzz, RET, GVB enzovoort. Geen API-sleutel nodig.
+- De "verkut-motor" staat in `public/kut.js`:
+  1. kies 0–2 **omwegstations** uit `public/stations.js`, op basis van hoeveel extra kilometers bij het gekozen niveau horen;
+  2. vraag één route op met `via`, `viaMinimumStay` (gedwongen wachten), `additionalTransferTime` en `transferTimeFactor`. Op de hogere niveaus zijn ook intercitydirect/ICE uitgesloten;
+  3. kies van de resultaten de reis met de hoogste **kutheid-score** (reistijd t.o.v. normaal, overstappen, wachttijd, bussen, laat aankomen).
+- Per zoekopdracht hooguit 2 `/plan`-calls (één fallback met minder omwegen). Resultaten worden in `sessionStorage` bewaard.
+- Een gedeelde link bevat een seed, dus de ontvanger krijgt dezelfde omweg.
+
+## Lokaal draaien
+
+```bash
+python3 -m http.server 8765 --directory public
+```
+
+Open daarna http://localhost:8765.
+
+## Live zetten op Cloudflare Pages
+
+1. Zet deze map in een **publieke** GitHub-repo. Transitous eist dat de code open source is; de MIT-licentie staat in `LICENSE`.
+2. Ga in Cloudflare naar **Workers & Pages → Create → Pages → Connect to Git** en kies de repo.
+   - Framework preset: *None*
+   - Build command: *(leeg)*
+   - Build output directory: `public`
+3. Voeg na de eerste deploy bij **Custom domains** `maakmijnreisextrakut.nl` én `www.maakmijnreisextrakut.nl` toe. Omdat het domein al in Cloudflare zit, regelt Cloudflare de DNS automatisch.
+4. Zet het adres `hallo@maakmijnreisextrakut.nl` door via **Email → Email Routing**. Transitous vraagt om een contactadres op de site.
+5. Live: https://maakmijnreisextrakut.pages.dev — repo: https://github.com/wouterhoonakker/maakmijnreisextrakut
+
+## Spelregels van Transitous (belangrijk)
+
+Transitous is een gratis vrijwilligersproject. Voorwaarden:
+
+- open source, niet commercieel;
+- zichtbare link naar https://transitous.org/sources/ (staat in de footer);
+- contactinformatie op de site (staat in de footer);
+- **meer dan ~720 `/plan`-requests per dag? Eerst overleggen** in hun Matrix-kanaal. Gaat de site viral, dan zit je daar snel overheen. Meld je dus vóór de lancering even bij ze.
+
+Plan B als het te druk wordt: een Cloudflare Worker die resultaten cachet, of overstappen op de NS Reisinformatie-API (alleen trein, sleutel via apiportal.ns.nl).
+
+## Bestanden
+
+| Bestand | Wat |
+| --- | --- |
+| `public/index.html` | De pagina |
+| `public/style.css` | Parodie-planner-stijl (geel/blauw, eigen merk) |
+| `public/app.js` | UI: autocomplete, zoeken, tonen, delen |
+| `public/kut.js` | Verkut-motor: omwegen, API-calls, score, badges |
+| `public/kaartje.js` | Deelkaartje (PNG 1080×1350) via canvas |
+| `public/stations.js` | ~90 omwegstations met Transitous-stop-ID's |
+| `public/_headers` | Cloudflare Pages-headers |
+
+## Disclaimer
+
+Dit is een grap. Geen enkele band met NS of een andere vervoerder.
