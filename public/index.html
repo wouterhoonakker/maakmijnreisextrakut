@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maak mijn reis extra kut — de reisplanner die je reis slechter maakt</title>
+  <meta name="description" content="Plan de slechtst mogelijke OV-reis door Nederland. Omwegen, stoptreinen, eindeloze overstappen. Echt rijdbaar, nergens voor nodig.">
+  <meta property="og:title" content="Maak mijn reis extra kut">
+  <meta property="og:description" content="De reisplanner die je reis zo slecht mogelijk maakt. Omwegen, stoptreinen, eindeloze overstappen.">
+  <meta property="og:image" content="https://www.maakmijnreisextrakut.nl/og.png">
+  <meta property="og:url" content="https://www.maakmijnreisextrakut.nl/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#ffcc22">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="balk">
+    <a class="logo" href="./">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 30 C 14 30, 12 8, 24 8 S 30 34, 40 32 S 46 6, 60 10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M52 4 L61 10 L53 17" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>maakmijnreis<b>extrakut</b>.nl</span>
+    </a>
+    <span class="storing" id="storing">⚠️ Storing: alles werkt zoals bedoeld</span>
+  </header>
+
+  <main>
+    <section class="planner kaart">
+      <h1>Waar wil je <em>niet</em> snel naartoe?</h1>
+      <form id="form" autocomplete="off">
+        <div class="velden">
+          <div class="veld">
+            <label for="van">Van</label>
+            <input id="van" placeholder="Station, halte of adres" required>
+            <ul class="suggesties" id="van-sug" role="listbox"></ul>
+          </div>
+          <button type="button" class="wissel" id="wissel" title="Omdraaien (wordt er niet beter van)">⇅</button>
+          <div class="veld">
+            <label for="naar">Naar</label>
+            <input id="naar" placeholder="Station, halte of adres" required>
+            <ul class="suggesties" id="naar-sug" role="listbox"></ul>
+          </div>
+        </div>
+        <div class="veld">
+          <label for="tijd">Vertrek</label>
+          <input id="tijd" type="datetime-local">
+        </div>
+        <div class="slider">
+          <label for="niveau">Hoe kut wil je het?</label>
+          <input id="niveau" type="range" min="1" max="5" step="1" value="3">
+          <div class="niveau-uitleg"><span id="niveau-emoji">🤬</span> <b id="niveau-naam">Echt kut</b> — <span id="niveau-tekst"></span></div>
+        </div>
+        <button class="knop groot" id="plan" type="submit">Maak mijn reis extra kut</button>
+      </form>
+    </section>
+
+    <section id="laden" class="kaart laden" hidden>
+      <div class="spinner" aria-hidden="true">🚆</div>
+      <p id="laadtekst">Koudste perron zoeken…</p>
+    </section>
+
+    <section id="fout" class="kaart fout" hidden></section>
+
+    <section id="resultaat" hidden>
+      <div class="kaart samenvatting">
+        <div class="tijden">
+          <div><small>Vertrek</small><strong id="r-vertrek"></strong></div>
+          <div class="pijl">→</div>
+          <div><small>Aankomst</small><strong id="r-aankomst"></strong></div>
+          <div class="duur"><small>Reistijd</small><strong id="r-duur"></strong></div>
+        </div>
+        <p class="vergelijk" id="r-vergelijk"></p>
+        <div class="meter">
+          <div class="meter-kop"><span>Kutheid</span><b id="r-score"></b></div>
+          <div class="meter-balk"><div id="r-meter"></div></div>
+          <div class="meter-label" id="r-label"></div>
+        </div>
+        <p class="omweg" id="r-omweg"></p>
+      </div>
+
+      <div class="kaart">
+        <h2>Badges</h2>
+        <ul class="badges" id="r-badges"></ul>
+      </div>
+
+      <div class="kaart">
+        <h2>De vorm van je reis</h2>
+        <svg id="r-vorm" class="vorm" viewBox="0 0 400 300" role="img" aria-label="Schets van de route"></svg>
+        <p class="klein">Stippellijn: hoe normale mensen reizen. Gele lijn: hoe jij reist.</p>
+      </div>
+
+      <div class="kaart">
+        <h2>Reisadvies</h2>
+        <ol class="stappen" id="r-stappen"></ol>
+      </div>
+
+      <div class="kaart delen">
+        <h2>Deel je ellende</h2>
+        <div class="knoppen">
+          <button class="knop whatsapp" id="deel-wa">💬 Deel via WhatsApp</button>
+          <button class="knop" id="deel-kaart">🖼️ Deel kaartje</button>
+          <button class="knop licht" id="kopieer">🔗 Kopieer link</button>
+        </div>
+        <div class="knoppen">
+          <button class="knop licht" id="opnieuw">🎲 Andere kutroute</button>
+          <button class="knop licht" id="kutter">⬆️ Nog kutter</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><b>Echt waar?</b> Ja. Elke route bestaat echt en is te reizen met je OV-chipkaart of bankpas. Of je dat moet doen is een andere vraag. Kijk voor vertrek even in een normale reisplanner, en reken op een hogere ritprijs.</p>
+    <p>Dit is een grap. We hebben niks te maken met NS, Arriva, Qbuzz of een andere vervoerder. Ook niet met de koe die op het spoor staat.</p>
+    <p>Reisdata via <a href="https://transitous.org" target="_blank" rel="noopener">Transitous</a> (<a href="https://transitous.org/sources/" target="_blank" rel="noopener">bronnen</a>, <a href="https://transitous.org/donate/" target="_blank" rel="noopener">doneer</a>). Kaartdata © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bijdragers</a>. Open source op <a id="bron-link" href="https://github.com/wouterhoonakker/maakmijnreisextrakut" target="_blank" rel="noopener">GitHub</a>. Contact: <a href="mailto:hallo@maakmijnreisextrakut.nl">hallo@maakmijnreisextrakut.nl</a></p>
+  </footer>
+</body>
+</html>
