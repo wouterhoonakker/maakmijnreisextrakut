@@ -380,14 +380,20 @@ function toon(r) {
   $("r-kosten").innerHTML = `${euro(k.totaal)}<small>${k.extra < 0.5 ? "bijna gratis omrijden" : `${euro(k.extra)} extra${n ? `, ${n} ${n === 1 ? "frikandel" : "frikandellen"}` : ""}`}</small>`;
   $("r-label").textContent = `${kutLabel(score)} ${NIVEAUS[niveau].emoji}`;
   $("r-score").textContent = `${score}/100`;
-  $("r-meter").style.width = "0";
-  requestAnimationFrame(() => requestAnimationFrame(() => { $("r-meter").style.width = score + "%"; }));
+  $("r-meter").style.setProperty("--score", "0%");
+  requestAnimationFrame(() => requestAnimationFrame(() => { $("r-meter").style.setProperty("--score", score + "%"); }));
 
   tekenBadges(badges);
   tekenStappen(stappen);
   staat.weer = null;
   tekenBrief();
   laadWeer(r);
+
+  // Legenda: alleen wat je op deze kaart ziet.
+  const klassen = new Set(ritten.map((l) => modeInfo(l).cls));
+  document.querySelector(".l-trein").hidden = !klassen.has("trein");
+  document.querySelector(".l-bus").hidden = !klassen.has("bus");
+  document.querySelector(".l-tram").hidden = !["tram", "metro", "veer"].some((k) => klassen.has(k));
 
   // Echte kaart; lukt dat niet (offline, CDN plat), dan een schets.
   const metKaart = (aan) => { $("r-kaart").hidden = !aan; $("r-vorm").toggleAttribute("hidden", aan); };

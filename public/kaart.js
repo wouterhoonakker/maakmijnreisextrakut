@@ -1,9 +1,12 @@
 // Echte kaart van je kutreis. MapLibre + OpenFreeMap (gratis, geen sleutel). Wordt pas geladen als er een reis is.
 const ML = "https://unpkg.com/maplibre-gl@4.7.1/dist";
 const STIJL = "https://tiles.openfreemap.org/styles/positron";
-const KLEUR = { trein: "#07226b", bus: "#e6007e", tram: "#0a8fd0", lopen: "#8a90a6" };
+const KLEUR = { trein: "#07226b", bus: "#e6007e", tram: "#0878b0", lopen: "#8a90a6" };
 
 let laden, kaart, klaar, grenzen, houderEl;
+// Opzij meer ruimte dan boven en onder: daar staan de namen van je stations.
+const RUIMTE = { top: 44, bottom: 48, left: 60, right: 60 };
+const pasIn = (padding = RUIMTE) => kaart.fitBounds([[grenzen[0], grenzen[1]], [grenzen[2], grenzen[3]]], { padding, duration: 0, maxZoom: 13 });
 
 function laadMapLibre() {
   if (window.maplibregl) return Promise.resolve(window.maplibregl);
@@ -51,8 +54,8 @@ function geojson(it, van, naar, vias) {
   const overstap = ov.slice(0, -1).map((l) => ({ type: "Feature", properties: { naam: l.to.name }, geometry: { type: "Point", coordinates: [l.to.lon, l.to.lat] } }));
   const omweg = vias.map((v) => ({ type: "Feature", properties: { naam: v.n }, geometry: { type: "Point", coordinates: [v.lon, v.lat] } }));
   const eind = [
-    { type: "Feature", properties: { rol: "van" }, geometry: { type: "Point", coordinates: [van.lon, van.lat] } },
-    { type: "Feature", properties: { rol: "naar" }, geometry: { type: "Point", coordinates: [naar.lon, naar.lat] } },
+    { type: "Feature", properties: { rol: "van", naam: van.naam }, geometry: { type: "Point", coordinates: [van.lon, van.lat] } },
+    { type: "Feature", properties: { rol: "naar", naam: naar.naam }, geometry: { type: "Point", coordinates: [naar.lon, naar.lat] } },
   ];
   const recht = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[van.lon, van.lat], [naar.lon, naar.lat]] } };
   const alle = lijnen.flatMap((f) => f.geometry.coordinates).concat([[van.lon, van.lat], [naar.lon, naar.lat]]);
@@ -78,22 +81,31 @@ function lagen(m) {
   m.addLayer({ id: "omweg", type: "circle", source: "omweg", paint: { "circle-radius": 7, "circle-color": "#ffc917", "circle-stroke-color": "#07226b", "circle-stroke-width": 2.5 } });
   m.addLayer({
     id: "omweg-label", type: "symbol", source: "omweg",
-    layout: { "text-field": ["concat", "Omweg: ", ["get", "naam"]], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top", "text-max-width": 9, "text-allow-overlap": false },
+    layout: { "text-field": ["concat", "Omweg: ", ["get", "naam"]], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": 1.6, "text-justify": "auto", "text-max-width": 9, "text-allow-overlap": false },
     paint: { "text-color": "#07226b", "text-halo-color": "#ffffff", "text-halo-width": 2 },
   });
   m.addLayer({ id: "eind", type: "circle", source: "eind", paint: { "circle-radius": 8, "circle-color": ["match", ["get", "rol"], "van", "#0f9c4a", "#d6002a"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
+  m.addLayer({
+    id: "eind-label", type: "symbol", source: "eind",
+    layout: { "text-field": ["get", "naam"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.6, "text-justify": "auto", "text-max-width": 9 },
+    paint: { "text-color": "#0b0d26", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+  });
+  // Onzichtbare tekens op de stippen: zo zet de kaart er geen plaatsnaam onder.
+  for (const bron of ["omweg", "eind"]) m.addLayer({
+    id: `${bron}-vrij`, type: "symbol", source: bron,
+    layout: { "text-field": "O", "text-font": ["Noto Sans Bold"], "text-size": 20, "text-allow-overlap": true }, paint: { "text-opacity": 0 },
+  });
 }
 
 export async function tekenKaart(houder, it, van, naar, vias) {
   const maplibregl = await laadMapLibre();
   const g = geojson(it, van, naar, vias);
   grenzen = g.grenzen; houderEl = houder;
-  const passend = () => kaart.fitBounds([[g.grenzen[0], g.grenzen[1]], [g.grenzen[2], g.grenzen[3]]], { padding: 48, duration: 0, maxZoom: 13 });
 
   if (!kaart) {
     kaart = new maplibregl.Map({
       container: houder, style: STIJL, attributionControl: { compact: true },
-      bounds: [[g.grenzen[0], g.grenzen[1]], [g.grenzen[2], g.grenzen[3]]], fitBoundsOptions: { padding: 48, maxZoom: 13 },
+      bounds: [[g.grenzen[0], g.grenzen[1]], [g.grenzen[2], g.grenzen[3]]], fitBoundsOptions: { padding: RUIMTE, maxZoom: 13 },
       cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false,
       preserveDrawingBuffer: true, // nodig om de kaart op het deelkaartje te zetten
       locale: { "CooperativeGesturesHandler.WindowsHelpText": "Gebruik Ctrl + scroll om te zoomen", "CooperativeGesturesHandler.MacHelpText": "Gebruik ⌘ + scroll om te zoomen", "CooperativeGesturesHandler.MobileHelpText": "Gebruik twee vingers om de kaart te bewegen" },
@@ -104,11 +116,12 @@ export async function tekenKaart(houder, it, van, naar, vias) {
     houder.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
     for (const [id, data] of Object.entries(g)) if (id !== "grenzen") kaart.addSource(id, { type: "geojson", data });
     lagen(kaart);
+    kaart.on("resize", () => pasIn()); // telefoon gedraaid of venster versleept: route weer in beeld
   } else {
     await klaar;
     for (const [id, data] of Object.entries(g)) if (id !== "grenzen") kaart.getSource(id).setData(data);
     kaart.resize();
-    passend();
+    pasIn();
   }
 }
 
@@ -125,9 +138,9 @@ export async function kaartBeeld(verhouding = 0.5, doelBreedte = 952) {
     houderEl.style.height = Math.round(houderEl.offsetWidth * verhouding) + "px";
     // Scherp renderen op de breedte van het kaartje (niet op schermresolutie).
     kaart.setPixelRatio?.(Math.max(window.devicePixelRatio || 1, doelBreedte / houderEl.offsetWidth));
-    kaart.setLayoutProperty("omweg-label", "visibility", "none"); // het kaartje heeft al een "Via …"-label
+    for (const id of ["omweg-label", "eind-label"]) kaart.setLayoutProperty(id, "visibility", "none"); // die namen staan al op het deelkaartje
     kaart.resize();
-    kaart.fitBounds([[grenzen[0], grenzen[1]], [grenzen[2], grenzen[3]]], { padding: 40, duration: 0, maxZoom: 13 });
+    pasIn({ top: 28, bottom: 26, left: 40, right: 40 });
     await wachtOpRust();
     const bron = kaart.getCanvas();
     if (!bron.width || !bron.height) return null;
@@ -144,9 +157,9 @@ export async function kaartBeeld(verhouding = 0.5, doelBreedte = 952) {
   } finally {
     houderEl.style.height = oudeHoogte;
     kaart.setPixelRatio?.(window.devicePixelRatio || 1);
-    kaart.setLayoutProperty("omweg-label", "visibility", "visible");
+    for (const id of ["omweg-label", "eind-label"]) kaart.setLayoutProperty(id, "visibility", "visible");
     kaart.resize();
-    kaart.fitBounds([[grenzen[0], grenzen[1]], [grenzen[2], grenzen[3]]], { padding: 48, duration: 0, maxZoom: 13 });
+    pasIn();
   }
 }
 
