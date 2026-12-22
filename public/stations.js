@@ -1,4 +1,4 @@
-// Omwegstations: naam, Transitous stop-id, coördinaten. Gegenereerd via /api/v1/geocode.
+// Omwegstations: naam, Transitous stop-id, coördinaten. Bijgewerkt door scripts/bouw.py --vers
 export const OMWEG_STATIONS = [
   {"n": "'s-Hertogenbosch Oost", "id": "nl-OpenOV_stoparea:489906", "lat": 51.7008, "lon": 5.3185},
   {"n": "Alkmaar", "id": "nl-OpenOV_stoparea:17941", "lat": 52.6378, "lon": 4.7408},
@@ -27,7 +27,7 @@ export const OMWEG_STATIONS = [
   {"n": "Dordrecht", "id": "nl-OpenOV_stoparea:18308", "lat": 51.8075, "lon": 4.6677},
   {"n": "Duivendrecht", "id": "nl-OpenOV_stoparea:17781", "lat": 52.3236, "lon": 4.9365},
   {"n": "Ede-Wageningen", "id": "nl-OpenOV_stoparea:18127", "lat": 52.0282, "lon": 5.6715},
-  {"n": "Eindhoven Centraal", "id": "de-DELFI_000008400206", "lat": 51.443, "lon": 5.4796},
+  {"n": "Eindhoven Centraal", "id": "eu-european-sleeper_8400206", "lat": 51.443, "lon": 5.4796},
   {"n": "Elst", "id": "nl-OpenOV_stoparea:17976", "lat": 51.9172, "lon": 5.855},
   {"n": "Emmen", "id": "nl-OpenOV_stoparea:17989", "lat": 52.7906, "lon": 6.8994},
   {"n": "Enkhuizen", "id": "nl-OpenOV_stoparea:18123", "lat": 52.6997, "lon": 5.2888},
@@ -85,7 +85,7 @@ export const OMWEG_STATIONS = [
   {"n": "Weert", "id": "nl-OpenOV_stoparea:18053", "lat": 51.2488, "lon": 5.7031},
   {"n": "Weesp", "id": "nl-OpenOV_stoparea:18093", "lat": 52.3125, "lon": 5.0436},
   {"n": "Winterswijk", "id": "nl-OpenOV_stoparea:18049", "lat": 51.9677, "lon": 6.7155},
-  {"n": "Woerden", "id": "de-DELFI_000008400702", "lat": 52.0852, "lon": 4.8935},
+  {"n": "Woerden", "id": "nl-OpenOV_stoparea:18083", "lat": 52.0852, "lon": 4.8935},
   {"n": "Zaltbommel", "id": "nl-OpenOV_stoparea:18032", "lat": 51.8078, "lon": 5.2631},
   {"n": "Zandvoort aan Zee", "id": "nl-OpenOV_stoparea:17864", "lat": 52.3758, "lon": 4.5313},
   {"n": "Zuidbroek", "id": "nl-OpenOV_stoparea:17999", "lat": 53.1596, "lon": 6.868},

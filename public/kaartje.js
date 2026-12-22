@@ -1,5 +1,6 @@
 // Deelkaartje (1080×1350 PNG) voor WhatsApp, Instagram en de familie-app — met de echte kaart.
 import { duurTekst, kutLabel, euro } from "./kut.js";
+import { vormPunten } from "./kaart.js";
 
 const GEEL = "#ffc917", BLAUW = "#07226b", ROOD = "#d6002a", GRIJS = "#565c72", LICHT = "#f3f4f7", GROEN = "#0f9c4a";
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -34,7 +35,7 @@ function tekenCover(ctx, beeld, x, y, w, h) {
 }
 
 // Terugval zonder kaart: route als lijn tekenen.
-function tekenLijn(ctx, it, van, naar, vormPunten, x, y, w, h) {
+function tekenLijn(ctx, it, van, naar, x, y, w, h) {
   ctx.fillStyle = "#e9ecf3"; ctx.fillRect(x, y, w, h);
   const pts = vormPunten(it, van, naar, w, h, 60).map(([px, py]) => [px + x, py + y]);
   ctx.setLineDash([12, 12]); ctx.strokeStyle = GRIJS; ctx.lineWidth = 3;
@@ -47,7 +48,7 @@ function tekenLijn(ctx, it, van, naar, vormPunten, x, y, w, h) {
   });
 }
 
-export async function maakKaartje({ it, info, score, badges, vias, van, naar, niveauInfo, vormPunten, kaartBeeld }) {
+export async function maakKaartje({ it, info, score, badges, vias, van, naar, niveauInfo, kaartBeeld }) {
   const W = 1080, H = 1350, P = 64;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
@@ -74,7 +75,7 @@ export async function maakKaartje({ it, info, score, badges, vias, van, naar, ni
   ctx.fillText(duurTekst(info.duur), P - 4, 405);
   ctx.textAlign = "right";
   ctx.fillStyle = GRIJS; ctx.font = `600 32px ${FONT}`;
-  ctx.fillText(`in plaats van ±${duurTekst(info.normaal)}`, W - P, 345);
+  ctx.fillText(`in plaats van ${duurTekst(info.normaal)}`, W - P, 345);
   ctx.fillStyle = BLAUW; ctx.font = `800 34px ${FONT}`;
   const ov = info.overstappen === 1 ? "1 overstap" : `${info.overstappen} overstappen`;
   ctx.fillText(info.kosten ? `${euro(info.kosten.totaal)} · ${ov}` : ov, W - P, 395);
@@ -88,7 +89,7 @@ export async function maakKaartje({ it, info, score, badges, vias, van, naar, ni
   if (kaartBeeld) {
     try { tekenCover(ctx, kaartBeeld, mx, my, mw, mh); metKaart = true; } catch { metKaart = false; }
   }
-  if (!metKaart) tekenLijn(ctx, it, van, naar, vormPunten, mx, my, mw, mh);
+  if (!metKaart) tekenLijn(ctx, it, van, naar, mx, my, mw, mh);
   ctx.restore();
   ctx.strokeStyle = "rgba(7,34,107,.12)"; ctx.lineWidth = 2; afgerond(ctx, mx, my, mw, mh, 28); ctx.stroke();
 

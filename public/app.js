@@ -1,17 +1,18 @@
-import { NIVEAUS, kiesOmwegen, planUrl, pogingen, geocode, slechtste, kutLabel, duurTekst, naamVan, km, euro, frikandellen } from "./kut.js";
+import { NIVEAUS, planUrl, normaalUrl, pogingen, geocode, rangschik, snelste, schatNormaal, kutLabel, duurTekst, naamVan, km, euro, frikandellen } from "./kut.js";
 import { maakKaartje } from "./kaartje.js";
 import { haalWeer, weerTekst } from "./weer.js";
 import { briefTekst, maakBriefPlaatje } from "./brief.js";
-import { tekenKaart, kaartResize, kaartBeeld } from "./kaart.js";
+import { tekenKaart, tekenSchets, kaartBeeld } from "./kaart.js";
 
 const $ = (id) => document.getElementById(id);
 const TZ = "Europe/Amsterdam";
 const tijdFmt = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
-const datumFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
 const hhmm = (s) => tijdFmt.format(new Date(s));
+const datum = (s) => new Date(s).toLocaleDateString("en-CA", { timeZone: TZ });
+const icoon = (naam) => `<svg class="i" aria-hidden="true"><use href="#i-${naam}"/></svg>`;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const staat = { van: null, naar: null, seed: nieuweSeed(), dag: "nu", resultaat: null, zoekCtrl: null, weer: null, briefSeed: 1 };
+const staat = { van: null, naar: null, seed: nieuweSeed(), dag: "nu", reizen: [], resultaat: null, zoekCtrl: null, weer: null, briefSeed: 1 };
 function nieuweSeed() { return Math.floor(Math.random() * 1e9); }
 
 // ---------- opslag (mag stuk zijn) ----------
@@ -36,22 +37,17 @@ function toast(tekst) {
 }
 
 // ---------- kut-slider ----------
-function zetNiveau(n, { pop = true } = {}) {
+function zetNiveau(n, { tril = true } = {}) {
   n = Math.min(5, Math.max(1, Number(n) || 3));
   const cfg = NIVEAUS[n];
   const slider = $("niveau");
   slider.value = n;
   slider.style.setProperty("--pct", ((n - 1) / 4) * 100 + "%");
   slider.setAttribute("aria-valuetext", cfg.naam);
-  $("niveau-emoji").textContent = cfg.emoji;
   $("niveau-naam").textContent = cfg.naam;
   $("niveau-tekst").textContent = cfg.uitleg;
   document.querySelectorAll(".ticks button").forEach((b) => b.classList.toggle("aan", Number(b.dataset.niveau) === n));
-  if (pop) {
-    const pil = $("niveau-pil");
-    pil.classList.remove("pop"); void pil.offsetWidth; pil.classList.add("pop");
-    navigator.vibrate?.(8);
-  }
+  if (tril) navigator.userActivation?.hasBeenActive && navigator.vibrate?.(8);
   opslag.schrijf("niveau", n);
 }
 $("niveau").addEventListener("input", (e) => zetNiveau(e.target.value));
@@ -82,7 +78,7 @@ function gekozenTijd() {
 }
 
 // ---------- autocomplete ----------
-const ICOON = { STOP: "🚉", ADDRESS: "🏠", PLACE: "📍" };
+const ICOON = { STOP: "trein", ADDRESS: "huis", PLACE: "plek" };
 function autocomplete(veld, volgende) {
   const input = $(veld), lijst = $(veld + "-sug"), wis = document.querySelector(`[data-wis="${veld}"]`);
   let timer, ctrl, items = [], actief = -1, kopje = "";
@@ -113,7 +109,7 @@ function autocomplete(veld, volgende) {
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(i === actief));
       li.innerHTML = `<span class="ico"></span><span><span class="n"></span><small></small></span>`;
-      li.querySelector(".ico").textContent = ICOON[g.type] || "📍";
+      li.querySelector(".ico").innerHTML = icoon(ICOON[g.type] || "plek");
       li.querySelector(".n").textContent = g.naam;
       li.querySelector("small").textContent = g.sub || "";
       li.addEventListener("pointerdown", (e) => { e.preventDefault(); kies(g); });
@@ -137,9 +133,10 @@ function autocomplete(veld, volgende) {
     clearTimeout(timer);
     const q = input.value.trim();
     if (q.length < 2) return q ? sluit() : toonRecent();
+    ctrl?.abort();
     timer = setTimeout(async () => {
-      ctrl?.abort(); ctrl = new AbortController();
-      try { items = await geocode(q, ctrl.signal); kopje = ""; actief = items.length ? 0 : -1; teken(); }
+      ctrl = new AbortController();
+      try { items = await geocode(q, ctrl.signal); if (document.activeElement !== input) return; kopje = ""; actief = items.length ? 0 : -1; teken(); }
       catch (e) { if (e.name !== "AbortError") console.warn(e); }
     }, 180);
   });
@@ -160,7 +157,17 @@ function autocomplete(veld, volgende) {
   });
   wis.addEventListener("click", () => { staat[veld] = null; input.value = ""; input.classList.remove("gekozen"); toonWis(); input.focus(); });
 
-  return { zet(p) { staat[veld] = p; input.value = p ? p.naam : ""; input.classList.toggle("gekozen", !!p); toonWis(); } };
+  return {
+    // Getypt maar niets gekozen (snelle Enter): neem de beste treffer.
+    async losOp() {
+      const q = input.value.trim();
+      if (staat[veld] || q.length < 2) return;
+      clearTimeout(timer); ctrl?.abort();
+      const [beste] = await geocode(q).catch(() => []);
+      if (beste) { this.zet(beste); bewaarRecent(beste); }
+    },
+    zet(p) { staat[veld] = p; input.value = p ? p.naam : ""; input.classList.toggle("gekozen", !!p); toonWis(); },
+  };
 }
 const velden = { van: autocomplete("van", "naar"), naar: autocomplete("naar", null) };
 
@@ -172,7 +179,7 @@ $("wissel").addEventListener("click", () => {
 
 // ---------- laden ----------
 const LAADTEKSTEN = [
-  "Koudste perron zoeken…", "Intercity's wegfilteren…", "Omweg via Lelystad overwegen…",
+  "Koudste perron zoeken…", "Intercity's afraden…", "Omweg via Lelystad overwegen…",
   "Buschauffeur in Drenthe bellen…", "Overstaptijd oprekken…", "Tochtigste wachthokje reserveren…",
   "Sprinter met de meeste tussenstops zoeken…", "Koffieautomaat op het perron laten storen…",
   "Even kijken of het via Zwolle kan…", "Seinstoring regelen…", "Wissels laten bevriezen…",
@@ -210,9 +217,22 @@ async function haalPlan(url, signal) {
   return data;
 }
 
+// De echte snelste reis, als meetlat. Eén keer per traject ophalen; mislukt het, dan schatten we.
+const normalen = new Map();
+function haalNormaal(van, naar, tijd) {
+  const sleutel = van.place + "|" + naar.place;
+  if (!normalen.has(sleutel)) {
+    normalen.set(sleutel, haalPlan(normaalUrl({ van, naar, tijd }), AbortSignal.timeout?.(12000))
+      .then((d) => snelste(d.itineraries || [], van, naar))
+      .catch(() => { normalen.delete(sleutel); return schatNormaal(van, naar); }));
+  }
+  return normalen.get(sleutel);
+}
+
 async function zoek({ scroll = true } = {}) {
   fout("");
   document.activeElement?.blur?.();
+  await Promise.all([velden.van.losOp(), velden.naar.losOp()]);
   if (!staat.van || !staat.naar) {
     const leeg = !staat.van ? "van" : "naar";
     $(leeg).focus();
@@ -236,27 +256,33 @@ async function zoek({ scroll = true } = {}) {
   updateUrl(niveau, tijd);
 
   try {
-    const vias = kiesOmwegen(staat.van, staat.naar, niveau, staat.seed) || [];
-    let beste = null, gebruikt = null, laatsteFout = null;
-    for (const p of pogingen(niveau, vias)) {
+    const { van, naar } = staat;
+    const normaal = haalNormaal(van, naar, tijd);
+    let reizen = [], gebruikt = null, laatsteFout = null;
+    for (const p of pogingen(van, naar, niveau, staat.seed)) {
       try {
-        const data = await haalPlan(planUrl({ van: staat.van, naar: staat.naar, tijd, niveau, vias: p.vias, modes: p.modes }), ctrl.signal);
-        beste = slechtste(data.itineraries || [], staat.van, staat.naar, tijd);
-        if (beste) { gebruikt = p; break; }
+        const data = await haalPlan(planUrl({ van, naar, tijd, niveau, vias: p.vias, modes: p.modes }), ctrl.signal);
+        reizen = rangschik(data.itineraries || [], van, naar, tijd, await normaal);
+        if (reizen.length) { gebruikt = p; break; }
       } catch (e) {
         if (ctrl.signal.aborted) throw e;
         laatsteFout = e;
         if (e.status === 429) throw e;
       }
     }
-    if (!beste) throw laatsteFout || new Error("geen reis");
-    staat.resultaat = { ...beste, vias: gebruikt.vias, nood: !!gebruikt.nood, niveau, tijd };
+    if (ctrl.signal.aborted) return;
+    if (!reizen.length) throw laatsteFout || new Error("geen reis");
+    staat.reizen = reizen.slice(0, 4).map((r, i) => ({ ...r, kutst: i === 0, vias: gebruikt.vias, nood: !!gebruikt.nood, niveau, tijd, van, naar }));
     staat.briefSeed = staat.seed;
-    toon(staat.resultaat, { scroll });
+    klapIn(niveau);
+    tekenOpties();
+    toon(staat.reizen[0]);
+    kiesTab("reis");
+    if (scroll) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
   } catch (e) {
     const reden = ctrl.signal.reason;
     if (reden === "nieuw") return;
-    if (reden === "gebruiker") { toast("Geannuleerd. Fietsen is ook kut, hoor."); return; }
+    if (reden === "gebruiker") { klapUit(); toast("Geannuleerd. Fietsen is ook kut, hoor."); return; }
     console.error(e);
     if (reden === "timeout") fout("De reisplanner doet er langer over dan een Sprinter naar Roodeschool. Probeer het zo nog eens, of kies een lager niveau.");
     else if (e.status === 429) fout("Te veel mensen willen tegelijk een kutreis. Wacht een minuutje en probeer het opnieuw. Goede oefening voor je overstap.");
@@ -277,11 +303,12 @@ $("kutter").addEventListener("click", () => {
 });
 
 // Snelkeuzes
-const SNEL = [
-  [{ naam: "Utrecht Centraal", place: "de-DELFI_000008400621", lat: 52.0894, lon: 5.10986, type: "STOP" }, { naam: "Amsterdam Centraal", place: "de-DELFI_000008400058", lat: 52.37919, lon: 4.89943, type: "STOP" }, 3],
-  [{ naam: "Den Haag Centraal", place: "nl-OpenOV_stoparea:18217", lat: 52.0809, lon: 4.3249, type: "STOP" }, { naam: "Zwolle", place: "nl-OpenOV_stoparea:18000", lat: 52.5048, lon: 6.0916, type: "STOP" }, 5],
-  [{ naam: "Leiden Centraal", place: "nl-OpenOV_stoparea:18039", lat: 52.1661, lon: 4.4819, type: "STOP" }, { naam: "Den Haag Centraal", place: "nl-OpenOV_stoparea:18217", lat: 52.0809, lon: 4.3249, type: "STOP" }, 4],
-];
+const UTRECHT = { naam: "Utrecht Centraal", place: "de-DELFI_000008400621", lat: 52.0894, lon: 5.10986, type: "STOP" };
+const AMSTERDAM = { naam: "Amsterdam Centraal", place: "de-DELFI_000008400058", lat: 52.37919, lon: 4.89943, type: "STOP" };
+const DENHAAG = { naam: "Den Haag Centraal", place: "nl-OpenOV_stoparea:18217", lat: 52.0809, lon: 4.3249, type: "STOP" };
+const LEIDEN = { naam: "Leiden Centraal", place: "nl-OpenOV_stoparea:18039", lat: 52.1661, lon: 4.4819, type: "STOP" };
+const ZWOLLE = { naam: "Zwolle", place: "nl-OpenOV_stoparea:18000", lat: 52.5048, lon: 6.0916, type: "STOP" };
+const SNEL = [[UTRECHT, AMSTERDAM, 3], [LEIDEN, DENHAAG, 4], [DENHAAG, ZWOLLE, 5]];
 document.querySelectorAll("[data-snel]").forEach((b) => b.addEventListener("click", () => {
   const [van, naar, niveau] = SNEL[Number(b.dataset.snel)];
   velden.van.zet(van); velden.naar.zet(naar);
@@ -295,92 +322,93 @@ document.querySelectorAll("[data-snel]").forEach((b) => b.addEventListener("clic
 function modeInfo(l) {
   const naam = naamVan(l);
   switch (l.mode) {
-    case "BUS": return { cls: "bus", kort: `🚌 ${naam}`, txt: `🚌 Bus ${naam}` };
-    case "TRAM": return { cls: "tram", kort: `🚊 ${naam}`, txt: `🚊 Tram ${naam}` };
-    case "SUBWAY": return { cls: "metro", kort: `🚇 ${naam}`, txt: `🚇 Metro ${naam}` };
-    case "FERRY": return { cls: "veer", kort: "⛴️", txt: `⛴️ Veer ${naam}` };
-    default: return { cls: "trein", kort: `🚆 ${/sprinter/i.test(naam) ? "SPR" : /intercity/i.test(naam) ? "IC" : naam}`, txt: `🚆 ${naam || "Trein"}` };
+    case "BUS": return { cls: "bus", kort: naam, txt: `Bus ${naam}` };
+    case "TRAM": return { cls: "tram", kort: naam, txt: `Tram ${naam}` };
+    case "SUBWAY": return { cls: "metro", kort: naam, txt: `Metro ${naam}` };
+    case "FERRY": return { cls: "veer", kort: "Veer", txt: "Veerpont" };
+    default: return { cls: "trein", kort: naam, txt: naam };
   }
 }
+const chip = (m, tekst) => `<span class="m ${m.cls}">${icoon(m.cls)}${esc(tekst)}</span>`;
+const overstapTekst = (n) => (n === 0 ? "geen overstap" : n === 1 ? "1 overstap" : `${n} overstappen`);
 
-function toon(r, { scroll = true } = {}) {
-  const { it, info, score, badges, stappen, vias, niveau, tijd, nood } = r;
+// Reismogelijkheden op vertrektijd, zoals je gewend bent. De slechtste staat al voor je klaar.
+function tekenOpties() {
+  const houder = $("r-opties");
+  houder.innerHTML = "";
+  houder.hidden = staat.reizen.length < 2;
+  [...staat.reizen].sort((a, b) => new Date(a.it.startTime) - new Date(b.it.startTime)).forEach((r) => {
+    const knop = document.createElement("button");
+    knop.type = "button";
+    knop.className = "reisoptie";
+    knop.innerHTML = `<b>${hhmm(r.it.startTime)} → ${hhmm(r.it.endTime)}</b><span class="duur">${duurTekst(r.info.duur)}</span>
+      <small>${overstapTekst(r.info.overstappen)}</small>${r.kutst ? `<span class="kutst">Kutst</span>` : ""}`;
+    knop.addEventListener("click", () => toon(r));
+    houder.appendChild(knop);
+    r.knop = knop;
+  });
+}
+
+function toon(r) {
+  const { it, info, score, badges, stappen, vias, niveau, tijd, nood, van, naar } = r;
+  staat.resultaat = r;
+  staat.reizen.forEach((x) => x.knop.setAttribute("aria-pressed", String(x === r)));
   $("resultaat").hidden = false;
+  $("r-opties").scrollLeft = r.knop.offsetLeft - 16; // mobiel: gekozen reis in beeld
   $("actiebalk").hidden = false;
   document.body.classList.add("heeft-balk");
 
+  const dagen = Math.round((new Date(datum(it.endTime)) - new Date(datum(it.startTime))) / 864e5);
   $("r-vertrek").textContent = hhmm(it.startTime);
-  $("r-aankomst").textContent = hhmm(it.endTime);
-  const dagen = Math.round((new Date(new Date(it.endTime).toLocaleDateString("en-CA", { timeZone: TZ })) - new Date(new Date(it.startTime).toLocaleDateString("en-CA", { timeZone: TZ }))) / 864e5);
-  if (dagen > 0) $("r-aankomst").insertAdjacentHTML("beforeend", `<sup class="plusdag" title="Je komt ${dagen === 1 ? "de volgende dag" : dagen + " dagen later"} aan">+${dagen}</sup>`);
+  $("r-aankomst").innerHTML = hhmm(it.endTime) + (dagen > 0 ? `<sup class="plusdag" title="${dagen === 1 ? "De volgende dag" : dagen + " dagen later"}">+${dagen}</sup>` : "");
   $("r-duur").textContent = duurTekst(info.duur);
-  $("r-overstappen").textContent = info.overstappen === 1 ? "1 overstap" : `${info.overstappen} overstappen`;
+  $("r-overstappen").textContent = overstapTekst(info.overstappen);
 
-  const modi = $("r-modi");
-  modi.innerHTML = "";
   const ritten = it.legs.filter((l) => l.mode !== "WALK");
-  ritten.slice(0, 7).forEach((l, i) => {
-    if (i) modi.insertAdjacentHTML("beforeend", `<span class="sep" aria-hidden="true">›</span>`);
-    const m = modeInfo(l);
-    const el = document.createElement("span");
-    el.className = "m " + m.cls; el.textContent = m.kort;
-    modi.appendChild(el);
-  });
-  if (ritten.length > 7) modi.insertAdjacentHTML("beforeend", `<span class="sep" aria-hidden="true">›</span><span class="m meer">+${ritten.length - 7}</span>`);
+  const sep = `<span class="sep" aria-hidden="true">›</span>`;
+  $("r-modi").innerHTML = ritten.slice(0, 7).map((l) => { const m = modeInfo(l); return chip(m, m.kort); }).join(sep)
+    + (ritten.length > 7 ? `${sep}<span class="m meer">+${ritten.length - 7}</span>` : "");
+  $("r-omweg").textContent = vias.length ? `Via ${vias.map((v) => v.n).join(" en ")}. Waarom? Daarom.`
+    : nood ? "Alleen met de bus lukte niet. Je krijgt een stoptrein als troostprijs." : "";
 
-  const laat = $("r-laat");
-  laat.hidden = info.voorWacht < 30;
-  if (info.voorWacht >= 30) laat.textContent = `⏰ Je wilde om ${hhmm(tijd)} weg. De eerste kutreis gaat pas om ${hhmm(it.startTime)}.`;
+  const morgen = datum(it.startTime) !== datum(tijd);
+  $("r-laat").hidden = info.voorWacht < 30;
+  $("r-laat").textContent = `Je wilde om ${hhmm(tijd)} weg. Dat wordt ${morgen ? "de volgende dag " : ""}${hhmm(it.startTime)}.`;
 
-  const extra = info.duur - info.normaal;
-  $("r-extra").innerHTML = extra > 5
-    ? `+${duurTekst(extra)}<small>normaal ±${duurTekst(info.normaal)}</small>`
-    : `±0<small>harder kon niet</small>`;
-  const k = info.kosten, n = frikandellen(k.extra);
-  $("r-kosten").innerHTML = k.extra >= 0.5
-    ? `${euro(k.totaal)}<small>+${euro(k.extra)}${k.totaal > 60 ? " · 🎫 dagkaart!" : n ? ` · 🌭×${n}` : ""}</small>`
-    : `${euro(k.totaal)}<small>bijna gratis</small>`;
-  $("r-score").innerHTML = `${score}<small>van de 100</small>`;
+  const extra = info.duur - info.normaal, k = info.kosten, n = frikandellen(k.extra);
+  $("r-extra").innerHTML = extra > 0 ? `+${duurTekst(extra)}<small>normaal ${duurTekst(info.normaal)}</small>` : `Geen<small>kutter ging echt niet</small>`;
+  $("r-kosten").innerHTML = `${euro(k.totaal)}<small>${k.extra < 0.5 ? "bijna gratis omrijden" : `${euro(k.extra)} extra${n ? `, ${n} ${n === 1 ? "frikandel" : "frikandellen"}` : ""}`}</small>`;
+  $("r-label").textContent = `${kutLabel(score)} ${NIVEAUS[niveau].emoji}`;
+  $("r-score").textContent = `${score}/100`;
   $("r-meter").style.width = "0";
   requestAnimationFrame(() => requestAnimationFrame(() => { $("r-meter").style.width = score + "%"; }));
-  $("r-label").textContent = kutLabel(score) + " " + NIVEAUS[niveau].emoji;
-  $("r-omweg").textContent = vias.length
-    ? `· via ${vias.map((v) => v.n).join(" en ")}. Waarom? Daarom.`
-    : nood ? "· alleen bus lukte niet, dus een stoptrein als troostprijs." : "";
 
   tekenBadges(badges);
-  tekenVorm($("r-vorm"), it, staat.van, staat.naar);
   tekenStappen(stappen);
   staat.weer = null;
   tekenBrief();
   laadWeer(r);
-  kiesTab("reis");
-  klapIn(niveau);
-  // Echte kaart; lukt dat niet (offline, CDN plat), dan de schets.
-  $("r-kaart").hidden = false; $("r-vorm").hidden = true;
-  tekenKaart($("r-kaart"), it, staat.van, staat.naar, vias).catch((e) => {
-    console.warn("kaart", e);
-    $("r-kaart").hidden = true; $("r-vorm").hidden = false;
-  });
 
-  if (scroll) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  // Echte kaart; lukt dat niet (offline, CDN plat), dan een schets.
+  const metKaart = (aan) => { $("r-kaart").hidden = !aan; $("r-vorm").toggleAttribute("hidden", aan); };
+  metKaart(true);
+  tekenKaart($("r-kaart"), it, van, naar, vias).catch((e) => { console.warn("kaart", e); tekenSchets($("r-vorm"), it, van, naar); metKaart(false); });
 }
 
 // ---------- planner in- en uitklappen ----------
 function klapIn(niveau) {
   $("mini-route").textContent = `${staat.van.naam} → ${staat.naar.naam}`;
-  $("mini-meta").textContent = `${NIVEAUS[niveau].emoji} ${NIVEAUS[niveau].naam} · ${staat.dag === "nu" ? "nu" : $("tijd").value}`;
+  $("mini-meta").textContent = `${NIVEAUS[niveau].naam}, ${staat.dag === "nu" ? "nu" : `${staat.dag === 1 ? "morgen " : ""}${$("tijd").value}`}`;
   $("planner-mini").hidden = false;
-  $("planner-mini").setAttribute("aria-expanded", "false");
   $("form").hidden = true;
   $("snelkeuze").hidden = true;
-  document.querySelector(".hero").classList.add("ingeklapt");
+  $("hero").classList.add("ingeklapt");
 }
 function klapUit() {
   $("planner-mini").hidden = true;
   $("form").hidden = false;
   $("snelkeuze").hidden = false;
-  document.querySelector(".hero").classList.remove("ingeklapt");
+  $("hero").classList.remove("ingeklapt");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 $("planner-mini").addEventListener("click", klapUit);
@@ -394,7 +422,6 @@ function kiesTab(naam, focus = false) {
     knop.tabIndex = aan ? 0 : -1;
     $("paneel-" + t).hidden = !aan;
     if (aan && focus) knop.focus();
-    if (aan && t === "reis") requestAnimationFrame(kaartResize);
   });
 }
 TABS.forEach((t, i) => {
@@ -422,18 +449,19 @@ function voegBadgeToe(b, i = $("r-badges").children.length) {
   $("badge-teller").textContent = $("r-badges").children.length;
 }
 
+const KOFFIE = ["Haal koffie.", "Haal nog een koffie.", "Je kent de kiosk nu bij naam.", "Overweeg een hobby.", "Nog even volhouden."];
 function tekenStappen(stappen) {
   const ol = $("r-stappen");
   ol.innerHTML = "";
   const voeg = (cls, html) => { const li = document.createElement("li"); li.className = cls; li.innerHTML = html; ol.appendChild(li); return li; };
-  let overstapNr = 0;
+  let overstapNr = 0, koffie = 0;
   for (const s of stappen) {
     if (s.soort === "lopen") {
-      voeg("lopen", `<div class="sub">🚶 ${s.min} min lopen · ${esc(s.naar)}</div>`);
+      voeg("lopen", `<div class="sub">${s.min} min lopen naar ${esc(s.naar)}</div>`);
     } else if (s.soort === "overstap") {
-      const grap = s.min >= 25 ? " ☕" : s.min <= 3 ? " 🏃 rennen!" : "";
-      const anders = s.naar !== s.waar ? ` → ${esc(s.naar)}` : "";
-      voeg("overstap", `<div class="sub">Overstap${anders} · <span class="wacht">${s.min} min</span>${grap}</div><span class="weer" data-weer="${overstapNr++}"></span>`);
+      const grap = s.min >= 25 ? ". " + KOFFIE[Math.min(koffie++, KOFFIE.length - 1)] : s.min <= 3 ? ". Rennen!" : "";
+      const anders = s.naar !== s.waar ? ` naar ${esc(s.naar)}` : "";
+      voeg("overstap", `<div class="sub">Overstap${anders}: <span class="wacht">${s.min} min</span>${grap}</div><span class="weer" data-weer="${overstapNr++}"></span>`);
     } else {
       const l = s.leg, m = modeInfo(l);
       const perron = /RAIL|SUBURBAN/.test(l.mode) ? "spoor" : "perron";
@@ -441,8 +469,8 @@ function tekenStappen(stappen) {
       const tussen = (l.intermediateStops || []).length;
       voeg(`rit ${m.cls}`, `
         <div class="stap-regel"><time>${hhmm(l.startTime)}</time><b>${esc(l.from.name)}</b><span class="spoor-nr">${spoor(l.from)}</span></div>
-        <div class="rit-info"><span class="chip-modus ${m.cls}">${esc(m.txt)}</span>
-          <div class="sub">richting ${esc(l.headsign || l.to.name)}${l.agencyName ? " · " + esc(l.agencyName) : ""}${tussen ? ` · ${tussen} ${tussen === 1 ? "tussenstop" : "tussenstops"}` : ""}${l.from.track ? `<span class="spoor-mob"> · ${spoor(l.from)}</span>` : ""}</div></div>
+        <div class="rit-info">${chip(m, m.txt)}
+          <div class="sub">richting ${esc(l.headsign || l.to.name)}${l.agencyName ? " · " + esc(l.agencyName) : ""}${tussen ? ` · ${tussen} ${tussen === 1 ? "tussenstop" : "tussenstops"}` : ""}</div></div>
         <div class="stap-regel"><time>${hhmm(l.endTime)}</time><b>${esc(l.to.name)}</b><span class="spoor-nr">${spoor(l.to)}</span></div>`);
     }
   }
@@ -454,9 +482,11 @@ async function laadWeer(r) {
   try {
     const weer = await haalWeer(overstappen.map((s) => ({ lat: s.lat, lon: s.lon, tijd: s.tijd })));
     if (staat.resultaat !== r) return; // intussen nieuwe zoekopdracht
+    const verteld = new Set(); // elk grapje hoogstens één keer
     weer.forEach((w, i) => {
       const el = document.querySelector(`.weer[data-weer="${i}"]`);
-      if (el && w) el.textContent = `${weerTekst(w)} · ${w.grap}`;
+      if (el && w) el.textContent = `${weerTekst(w)}.${verteld.has(w.grap) ? "" : " " + w.grap}`;
+      if (w) verteld.add(w.grap);
     });
     // Weer bij de langste overstap: voor de brief en een badge.
     const lw = r.info.langsteWacht;
@@ -475,7 +505,7 @@ async function laadWeer(r) {
 function tekenBrief() {
   const r = staat.resultaat;
   if (!r) return;
-  $("r-brief").textContent = briefTekst({ ...r, van: staat.van, naar: staat.naar, weer: staat.weer, seed: staat.briefSeed });
+  $("r-brief").textContent = briefTekst({ ...r, weer: staat.weer, seed: staat.briefSeed });
 }
 $("brief-nieuw").addEventListener("click", () => { staat.briefSeed = nieuweSeed(); tekenBrief(); });
 $("brief-kopieer").addEventListener("click", async () => {
@@ -486,40 +516,6 @@ $("brief-plaatje").addEventListener("click", async () => {
   const blob = await maakBriefPlaatje($("r-brief").textContent);
   await deelOfDownload(blob, "excuusbrief.png", "Mijn excuusbrief, met dank aan maakmijnreisextrakut.nl");
 });
-
-// ---------- vorm ----------
-export function vormPunten(it, van, naar, w, h, pad) {
-  const pts = [{ lat: van.lat, lon: van.lon }];
-  it.legs.forEach((l) => {
-    if (l.mode === "WALK") return;
-    pts.push({ lat: l.from.lat, lon: l.from.lon });
-    (l.intermediateStops || []).forEach((s) => pts.push({ lat: s.lat, lon: s.lon }));
-    pts.push({ lat: l.to.lat, lon: l.to.lon });
-  });
-  pts.push({ lat: naar.lat, lon: naar.lon });
-  const kx = Math.cos((52 * Math.PI) / 180);
-  const xs = pts.map((p) => p.lon * kx), ys = pts.map((p) => -p.lat);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const schaal = Math.min((w - 2 * pad) / (maxX - minX || 1), (h - 2 * pad) / (maxY - minY || 1));
-  const ox = (w - (maxX - minX) * schaal) / 2, oy = (h - (maxY - minY) * schaal) / 2;
-  return pts.map((p, i) => [ox + (xs[i] - minX) * schaal, oy + (ys[i] - minY) * schaal]);
-}
-
-function tekenVorm(svg, it, van, naar) {
-  const p = vormPunten(it, van, naar, 400, 260, 24);
-  const a = p[0], b = p[p.length - 1];
-  const pad = p.map((q) => q.join(",")).join(" ");
-  const lengte = Math.ceil(p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0));
-  svg.innerHTML = `
-    <line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#5c6276" stroke-width="2" stroke-dasharray="6 6"/>
-    <polyline points="${pad}" fill="none" stroke="#07226b" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
-    <polyline points="${pad}" fill="none" stroke="#ffc917" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"
-      stroke-dasharray="${lengte}" stroke-dashoffset="0">
-      <animate attributeName="stroke-dashoffset" from="${lengte}" to="0" dur="1.6s" fill="freeze"/>
-    </polyline>
-    <circle cx="${a[0]}" cy="${a[1]}" r="8" fill="#0f9c4a" stroke="#fff" stroke-width="2"/>
-    <circle cx="${b[0]}" cy="${b[1]}" r="8" fill="#db0029" stroke="#fff" stroke-width="2"/>`;
-}
 
 // ---------- URL-staat ----------
 function updateUrl(niveau, tijd) {
@@ -539,7 +535,7 @@ function leesUrl() {
     try {
       const v = JSON.parse(vooraf);
       velden.van.zet(v.van); velden.naar.zet(v.naar);
-      zetNiveau(v.k || 3, { pop: false });
+      zetNiveau(v.k || 3, { tril: false });
     } catch {}
     zetDag("nu");
     return false;
@@ -551,7 +547,7 @@ function leesUrl() {
   };
   velden.van.zet(punt(p.get("van"), p.get("vn"), p.get("va")));
   velden.naar.zet(punt(p.get("naar"), p.get("nn"), p.get("na")));
-  zetNiveau(Number(p.get("k")) || opslag.lees("niveau", 3), { pop: false });
+  zetNiveau(Number(p.get("k")) || opslag.lees("niveau", 3), { tril: false });
   if (p.get("s")) staat.seed = Number(p.get("s")) || staat.seed;
   const t = p.get("t") ? new Date(p.get("t") + "Z") : null;
   if (t && t > new Date()) {
@@ -564,7 +560,7 @@ function leesUrl() {
 // ---------- delen ----------
 function deelTekst() {
   const r = staat.resultaat;
-  return `Ik ga van ${staat.van.naam} naar ${staat.naar.naam} in ${duurTekst(r.info.duur)} (normaal ±${duurTekst(r.info.normaal)}) voor ± ${euro(r.info.kosten.totaal)}. Kutheid: ${r.score}/100 ${NIVEAUS[r.niveau].emoji}`;
+  return `Ik ga van ${r.van.naam} naar ${r.naar.naam} in ${duurTekst(r.info.duur)} (normaal ${duurTekst(r.info.normaal)}) voor ± ${euro(r.info.kosten.totaal)}. Kutheid: ${r.score}/100 ${NIVEAUS[r.niveau].emoji}`;
 }
 
 async function deelOfDownload(blob, naam, tekst) {
@@ -597,7 +593,7 @@ $("kopieer").addEventListener("click", async () => {
 $("deel-kaart").addEventListener("click", async () => {
   const r = staat.resultaat;
   const beeld = await kaartBeeld(470 / 952); // zelfde verhouding als het kaartvak op het deelkaartje
-  const blob = await maakKaartje({ ...r, van: staat.van, naar: staat.naar, niveauInfo: NIVEAUS[r.niveau], vormPunten, kaartBeeld: beeld });
+  const blob = await maakKaartje({ ...r, niveauInfo: NIVEAUS[r.niveau], kaartBeeld: beeld });
   await deelOfDownload(blob, "mijn-kutreis.png", deelTekst());
 });
 

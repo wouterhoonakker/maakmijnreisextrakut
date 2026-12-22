@@ -13,12 +13,13 @@ const CODES = [
   [[95, 96, 99], "⛈️", "onweer"],
 ];
 
-function beschrijf(code) {
+function beschrijf(code, dag) {
+  if (!dag && code <= 2) return { emoji: "🌙", tekst: code === 0 ? "helder en donker" : "donker" };
   const c = CODES.find(([codes]) => codes.includes(code));
   return c ? { emoji: c[1], tekst: c[2] } : { emoji: "🌡️", tekst: "weer" };
 }
 
-function grap({ temp, regen, wind, code }) {
+function grap({ temp, regen, wind, code, dag }) {
   if ([95, 96, 99].includes(code)) return "Ga niet onder het bovenleidingportaal staan.";
   if ([66, 67].includes(code)) return "Het perron is een ijsbaan. Veel plezier.";
   if ([71, 73, 75, 77, 85, 86].includes(code)) return "Sneeuw. De wissels zijn er al bang voor.";
@@ -26,6 +27,7 @@ function grap({ temp, regen, wind, code }) {
   if (wind >= 40) return "Je kapsel overleeft deze overstap niet.";
   if (temp <= 2) return "Neem handschoenen mee. En een thermoskan.";
   if (temp <= 7) return "Frisjes. Perfect voor een lange overstap.";
+  if (!dag) return "Het station is dicht, het perron helaas niet.";
   if (temp >= 26) return "Geen schaduw op het perron, uiteraard.";
   if (code === 0) return "Mooi weer om op een station te staan.";
   return "Typisch Nederlands overstapweer.";
@@ -43,7 +45,7 @@ export async function haalWeer(punten, signal) {
   const q = new URLSearchParams({
     latitude: geldig.map((p) => p.lat.toFixed(3)).join(","),
     longitude: geldig.map((p) => p.lon.toFixed(3)).join(","),
-    hourly: "temperature_2m,precipitation,weather_code,wind_speed_10m",
+    hourly: "temperature_2m,precipitation,weather_code,wind_speed_10m,is_day",
     timezone: "GMT",
     start_date: dagen[0],
     end_date: dagen[dagen.length - 1],
@@ -59,8 +61,8 @@ export async function haalWeer(punten, signal) {
     const uur = p.tijd.slice(0, 13) + ":00";
     const idx = h.time.indexOf(uur);
     if (idx < 0) return null;
-    const w = { temp: Math.round(h.temperature_2m[idx]), regen: h.precipitation[idx], wind: Math.round(h.wind_speed_10m[idx]), code: h.weather_code[idx] };
-    return { ...w, ...beschrijf(w.code), grap: grap(w) };
+    const w = { temp: Math.round(h.temperature_2m[idx]), regen: h.precipitation[idx], wind: Math.round(h.wind_speed_10m[idx]), code: h.weather_code[idx], dag: h.is_day[idx] === 1 };
+    return { ...w, ...beschrijf(w.code, w.dag), grap: grap(w) };
   });
   // Terug in de oorspronkelijke volgorde (ongeldige punten → null).
   let j = 0;

@@ -10,10 +10,12 @@ function laadMapLibre() {
   if (laden) return laden;
   laden = new Promise((ok, mis) => {
     const css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = `${ML}/maplibre-gl.css`;
+    css.rel = "stylesheet"; css.href = `${ML}/maplibre-gl.css`; css.crossOrigin = "anonymous";
+    css.integrity = "sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V";
     document.head.appendChild(css);
     const js = document.createElement("script");
-    js.src = `${ML}/maplibre-gl.js`; js.async = true;
+    js.src = `${ML}/maplibre-gl.js`; js.async = true; js.crossOrigin = "anonymous";
+    js.integrity = "sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj";
     js.onload = () => ok(window.maplibregl);
     js.onerror = () => { laden = null; mis(new Error("maplibre")); };
     document.head.appendChild(js);
@@ -148,5 +150,24 @@ export async function kaartBeeld(verhouding = 0.5, doelBreedte = 952) {
   }
 }
 
-// Na tab-wissel opnieuw meten (een verborgen kaart heeft geen afmetingen).
-export function kaartResize() { if (kaart) { kaart.resize(); } }
+// Schets van de route, voor als de echte kaart niet laadt.
+export function vormPunten(it, van, naar, w, h, pad) {
+  const pts = [van];
+  it.legs.forEach((l) => { if (l.mode !== "WALK") pts.push(l.from, ...(l.intermediateStops || []), l.to); });
+  pts.push(naar);
+  const kx = Math.cos((52 * Math.PI) / 180);
+  const xs = pts.map((p) => p.lon * kx), ys = pts.map((p) => -p.lat);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const schaal = Math.min((w - 2 * pad) / (maxX - minX || 1), (h - 2 * pad) / (maxY - minY || 1));
+  const ox = (w - (maxX - minX) * schaal) / 2, oy = (h - (maxY - minY) * schaal) / 2;
+  return pts.map((p, i) => [ox + (xs[i] - minX) * schaal, oy + (ys[i] - minY) * schaal]);
+}
+
+export function tekenSchets(svg, it, van, naar) {
+  const p = vormPunten(it, van, naar, 400, 260, 28), a = p[0], b = p.at(-1);
+  svg.innerHTML = `
+    <line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#565c72" stroke-width="2" stroke-dasharray="6 6"/>
+    <polyline points="${p.map((q) => q.join(",")).join(" ")}" fill="none" stroke="${KLEUR.trein}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${a[0]}" cy="${a[1]}" r="8" fill="#0f9c4a" stroke="#fff" stroke-width="3"/>
+    <circle cx="${b[0]}" cy="${b[1]}" r="8" fill="#d6002a" stroke="#fff" stroke-width="3"/>`;
+}

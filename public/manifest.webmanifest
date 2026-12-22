@@ -5,10 +5,10 @@
   "lang": "nl-NL",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f0f1f4",
+  "background_color": "#ffc917",
   "theme_color": "#ffc917",
   "icons": [
-    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

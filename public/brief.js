@@ -52,7 +52,7 @@ export function briefTekst({ it, info, vias, van, naar, weer, seed }) {
     "",
     vul(kies(OPENING, r), v),
     "",
-    `Ik vertrok om ${tijdFmt.format(new Date(it.startTime))} uit ${van.naam}, met als bestemming ${naar.naam}. Normaal duurt deze reis ongeveer ${duurTekst(info.normaal)}. ${viaZin} Ik ben ${info.overstappen} keer overgestapt.${wachtZin} Ik kwam aan om ${tijdFmt.format(new Date(it.endTime))}, na ${duurTekst(info.duur)} onderweg.${info.kosten?.extra >= 1 ? ` Het grapje kostte mij ongeveer ${euro(info.kosten.extra)} extra.` : ""}`,
+    `Ik vertrok om ${tijdFmt.format(new Date(it.startTime))} uit ${van.naam}, met als bestemming ${naar.naam}. Normaal duurt deze reis ${duurTekst(info.normaal)}. ${viaZin} Ik ben ${info.overstappen} keer overgestapt.${wachtZin} Ik kwam aan om ${tijdFmt.format(new Date(it.endTime))}, na ${duurTekst(info.duur)} onderweg.${info.kosten?.extra >= 1 ? ` Het grapje kostte mij ongeveer ${euro(info.kosten.extra)} extra.` : ""}`,
     "",
     `Ik heb hier veel van geleerd, vooral over ${vul(kies(LES, r), v)}.`,
     "",

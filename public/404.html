@@ -19,63 +19,59 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://api.transitous.org" crossorigin>
-  <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
-  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-180.png">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebSite",
-        "@id": "https://maakmijnreisextrakut.nl/#site",
-        "url": "https://maakmijnreisextrakut.nl/",
-        "name": "Maak mijn reis extra kut",
-        "inLanguage": "nl-NL"
-      },
-      {
-        "@type": "WebApplication",
-        "name": "Maak mijn reis extra kut",
-        "url": "https://maakmijnreisextrakut.nl/",
-        "applicationCategory": "TravelApplication",
-        "operatingSystem": "Alle (webbrowser)",
-        "inLanguage": "nl-NL",
-        "description": "Een OV-reisplanner voor Nederland die expres de slechtste route zoekt: omwegen, stoptreinen, bussen en lange overstappen. Elke route is echt te reizen.",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-        "isAccessibleForFree": true
-      },
-      {
-        "@type": "FAQPage",
-        "mainEntity": [
-          { "@type": "Question", "name": "Wat is maakmijnreisextrakut.nl?", "acceptedAnswer": { "@type": "Answer", "text": "Een grap-reisplanner voor het Nederlandse openbaar vervoer. Waar gewone reisplanners de snelste route zoeken, zoeken wij de slechtste: met omwegen, stoptreinen, bussen en lange overstappen." } },
-          { "@type": "Question", "name": "Bestaan de routes echt?", "acceptedAnswer": { "@type": "Answer", "text": "Ja. Elke route komt uit de echte dienstregeling van trein, bus, tram en metro in Nederland en is te reizen met een OV-chipkaart of bankpas. Je betaalt wel meer, en je bent veel later." } },
-          { "@type": "Question", "name": "Hoe maakt de planner mijn reis slechter?", "acceptedAnswer": { "@type": "Answer", "text": "We kiezen een omweg via een afgelegen station, verlengen je overstaptijden, laten intercity's links liggen en kiezen uit alle opties de reis met de hoogste kutheid-score." } },
-          { "@type": "Question", "name": "Is dit een officiële reisplanner van NS of 9292?", "acceptedAnswer": { "@type": "Answer", "text": "Nee. Dit is een onafhankelijk grapproject zonder enige band met NS, 9292 of een vervoerder. Gebruik voor een normale reis gewoon een normale reisplanner." } }
-        ]
-      }
-    ]
-  }
-  </script>
   <meta name="theme-color" content="#ffc917">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="/style.css?v=40e1e6bd46">
+  <script type="importmap">{"imports": {"/brief.js": "/brief.js?v=cce30f7209", "/kaart.js": "/kaart.js?v=464098b4b3", "/kaartje.js": "/kaartje.js?v=e84d97df09", "/kut.js": "/kut.js?v=3e8cb347ab", "/stations.js": "/stations.js?v=5a7f6c51da", "/weer.js": "/weer.js?v=cccd106941"}}</script>
+  <link rel="modulepreload" href="/brief.js?v=cce30f7209">
+  <link rel="modulepreload" href="/kaart.js?v=464098b4b3">
+  <link rel="modulepreload" href="/kaartje.js?v=e84d97df09">
+  <link rel="modulepreload" href="/kut.js?v=3e8cb347ab">
+  <link rel="modulepreload" href="/stations.js?v=5a7f6c51da">
+  <link rel="modulepreload" href="/weer.js?v=cccd106941">
+  <script type="module" src="/app.js?v=f0a29351fb"></script>
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true">
+    <defs>
+      <symbol id="i-trein" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 10h14M9 14h.01M15 14h.01M8 17l-2 4M16 17l2 4"/></symbol>
+      <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="14" rx="3"/><path d="M4 12h16M8 15h.01M16 15h.01M7 18v2M17 18v2"/></symbol>
+      <symbol id="i-tram" viewBox="0 0 24 24"><rect x="6" y="7" width="12" height="11" rx="3"/><path d="M6 13h12M12 7V4M8 4h8M9 18l-2 3M15 18l2 3"/></symbol>
+      <symbol id="i-metro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 16V8l4 5 4-5v8"/></symbol>
+      <symbol id="i-veer" viewBox="0 0 24 24"><path d="M4 14h16l-2 5H6zM7 14V9h10v5M12 9V5M3 22c2 0 2-1 4-1s3 1 5 1 3-1 5-1 2 1 4 1"/></symbol>
+      <symbol id="i-lopen" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.6"/><path d="M12 8l-3 3v3M12 8l1 6 3 3 1 4M13 14l-3 7M12 8l3 3 3 1"/></symbol>
+      <symbol id="i-huis" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+      <symbol id="i-plek" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="i-pijl" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></symbol>
+      <symbol id="i-verder" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+      <symbol id="i-wissel" viewBox="0 0 24 24"><path d="M7 4v13m0 0l-3-3m3 3l3-3M17 20V7m0 0l-3 3m3-3l3 3"/></symbol>
+      <symbol id="i-kruis" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+      <symbol id="i-dobbel" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></symbol>
+      <symbol id="i-deel" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 13v6h14v-6"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-4-1z"/></symbol>
+      <symbol id="i-beeld" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 16l5-4 4 3 3-2 4 3M15 9h.01"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/></symbol>
+    </defs>
+  </svg>
+
   <header class="balk">
     <div class="balk-binnen">
       <a class="logo" href="/" aria-label="Maak mijn reis extra kut, naar de startpagina">
         <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 30 C 14 30, 12 8, 24 8 S 30 34, 40 32 S 46 6, 60 10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M52 4 L61 10 L53 17" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>maakmijnreis<b>extrakut</b></span>
       </a>
-      <span class="storing" title="Storing: alles werkt zoals bedoeld"><span class="knipper" aria-hidden="true"></span><span class="storing-tekst">Storing: alles werkt zoals bedoeld</span></span>
+      <span class="storing"><span class="knipper" aria-hidden="true"></span>Storing: alles werkt zoals bedoeld</span>
+      <a class="navlink" href="/ranglijst/">Ranglijst</a>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="kolom">
-      <h1>404. Deze pagina nam een omweg<br><span>via Roodeschool en kwam nooit aan.</span></h1>
+  <section class="hero" id="hero">
+    <div class="breed hero-raster">
+      <div class="hero-kop">
+        <h1>Deze pagina nam een omweg<br><span>en kwam nooit aan.</span></h1>
+      </div>
 
       <button type="button" class="planner-mini" id="planner-mini" hidden aria-controls="form" aria-expanded="false">
         <span class="mini-route" id="mini-route"></span>
@@ -86,197 +82,152 @@
       <form id="form" class="planner" autocomplete="off" novalidate>
         <div class="route">
           <div class="route-velden">
-            <div class="veld" data-veld="van">
+            <div class="veld">
               <i class="stip" aria-hidden="true"></i>
               <label for="van">Van</label>
               <input id="van" placeholder="Station, halte of adres" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="van-sug" spellcheck="false">
-              <button type="button" class="wis" data-wis="van" aria-label="Van-veld leegmaken" hidden>×</button>
-              <ul class="suggesties" id="van-sug" role="listbox"></ul>
+              <button type="button" class="wis" data-wis="van" aria-label="Van-veld leegmaken" hidden><svg class="i"><use href="#i-kruis"/></svg></button>
+              <ul class="suggesties" id="van-sug" role="listbox" aria-label="Suggesties voor vertrek"></ul>
             </div>
-            <div class="veld" data-veld="naar">
+            <div class="veld">
               <i class="stip eind" aria-hidden="true"></i>
               <label for="naar">Naar</label>
               <input id="naar" placeholder="Station, halte of adres" enterkeyhint="go" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="naar-sug" spellcheck="false">
-              <button type="button" class="wis" data-wis="naar" aria-label="Naar-veld leegmaken" hidden>×</button>
-              <ul class="suggesties" id="naar-sug" role="listbox"></ul>
+              <button type="button" class="wis" data-wis="naar" aria-label="Naar-veld leegmaken" hidden><svg class="i"><use href="#i-kruis"/></svg></button>
+              <ul class="suggesties" id="naar-sug" role="listbox" aria-label="Suggesties voor aankomst"></ul>
             </div>
           </div>
-          <button type="button" class="wissel" id="wissel" aria-label="Van en naar omdraaien" title="Omdraaien">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13m0 0-3-3m3 3 3-3M17 20V7m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <button type="button" class="wissel" id="wissel" aria-label="Van en naar omdraaien"><svg class="i"><use href="#i-wissel"/></svg></button>
         </div>
 
         <div class="wanneer">
           <div class="chips" role="radiogroup" aria-label="Vertrek">
-            <button type="button" class="chip" data-dag="nu" role="radio">Nu</button>
-            <button type="button" class="chip" data-dag="0" role="radio">Vandaag</button>
-            <button type="button" class="chip" data-dag="1" role="radio">Morgen</button>
+            <button type="button" class="chip" data-dag="nu" role="radio" aria-checked="true">Nu</button>
+            <button type="button" class="chip" data-dag="0" role="radio" aria-checked="false">Vandaag</button>
+            <button type="button" class="chip" data-dag="1" role="radio" aria-checked="false">Morgen</button>
           </div>
-          <input id="tijd" type="time" aria-label="Vertrektijd" step="300">
+          <input id="tijd" type="time" aria-label="Vertrektijd">
         </div>
 
         <div class="kutmeter">
-          <div class="kutmeter-kop">
-            <span class="kutmeter-label" id="niveau-label">Hoe kut?</span>
-            <span class="niveau-pil" id="niveau-pil"><span id="niveau-emoji">🤬</span> <b id="niveau-naam">Echt kut</b></span>
+          <div class="kutmeter-kop"><label for="niveau">Hoe kut?</label><b id="niveau-naam">Echt kut</b></div>
+          <input id="niveau" type="range" min="1" max="5" step="1" value="3" aria-describedby="niveau-tekst">
+          <div class="ticks" aria-hidden="true">
+            <button type="button" tabindex="-1" data-niveau="1">😒</button>
+            <button type="button" tabindex="-1" data-niveau="2">😤</button>
+            <button type="button" tabindex="-1" data-niveau="3" class="aan">🤬</button>
+            <button type="button" tabindex="-1" data-niveau="4">🚌</button>
+            <button type="button" tabindex="-1" data-niveau="5">💀</button>
           </div>
-          <div class="slider-wrap">
-            <input id="niveau" type="range" min="1" max="5" step="1" value="3" aria-labelledby="niveau-label" aria-describedby="niveau-tekst">
-            <div class="ticks" aria-hidden="true">
-              <button type="button" tabindex="-1" data-niveau="1">😒</button>
-              <button type="button" tabindex="-1" data-niveau="2">😤</button>
-              <button type="button" tabindex="-1" data-niveau="3">🤬</button>
-              <button type="button" tabindex="-1" data-niveau="4">🚌</button>
-              <button type="button" tabindex="-1" data-niveau="5">💀</button>
-            </div>
-          </div>
-          <p class="niveau-tekst" id="niveau-tekst"></p>
+          <p class="niveau-tekst" id="niveau-tekst">Ergens heen waar je nooit heen wilde.</p>
         </div>
 
-        <button class="knop groot" id="plan" type="submit"><span>Plan mijn kutreis</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="knop groot" id="plan" type="submit"><span>Plan mijn kutreis</span><svg class="i"><use href="#i-pijl"/></svg></button>
       </form>
 
-      <div class="snelkeuze" id="snelkeuze" aria-label="Probeer een kutreis">
-        <button type="button" class="snel" data-snel="0">Utrecht → Amsterdam</button>
-        <button type="button" class="snel" data-snel="1">Den Haag → Zwolle 💀</button>
-        <button type="button" class="snel" data-snel="2">Leiden → Den Haag 🚌</button>
+      <div class="snelkeuze" id="snelkeuze" role="group" aria-label="Probeer een kutreis">
+        <button type="button" class="snel" data-snel="0">Utrecht → Amsterdam 🤬</button>
+        <button type="button" class="snel" data-snel="1">Leiden → Den Haag 🚌</button>
+        <button type="button" class="snel" data-snel="2">Den Haag → Zwolle 💀</button>
       </div>
     </div>
   </section>
 
-  <main id="main" class="kolom">
-    
-
+  <main id="main" class="breed">
     <section id="laden" class="laden" hidden aria-live="polite">
-      <div class="spoor"><div class="treintje">🚆</div></div>
+      <div class="spoor" aria-hidden="true"><div class="treintje">🚆</div></div>
       <p id="laadtekst">Koudste perron zoeken…</p>
       <button type="button" class="link-knop" id="annuleer">Laat maar, ik ga fietsen</button>
     </section>
 
     <section id="fout" class="kaart fout" hidden role="alert"></section>
 
-    <section id="resultaat" hidden>
-      <article class="kaart reiskaart">
-        <div class="reis-kop">
-          <div class="reis-tijden">
-            <strong id="r-vertrek"></strong>
-            <span class="pijl" aria-hidden="true">→</span>
-            <strong id="r-aankomst"></strong>
+    <section id="resultaat" class="resultaat" hidden aria-label="Je kutreis">
+      <div class="links">
+        <div class="opties" id="r-opties" role="group" aria-label="Reismogelijkheden"></div>
+        <div class="kaart kaartblok">
+          <div class="kaartvak" id="r-kaart" role="img" aria-label="Kaart van je kutreis. Stippellijn: hemelsbreed."></div>
+          <svg id="r-vorm" class="kaartvak" viewBox="0 0 400 260" role="img" aria-label="Schets van je kutreis. Stippellijn: hemelsbreed." hidden></svg>
+          <div class="legenda" aria-hidden="true"><span class="l-trein">Trein</span><span class="l-bus">Bus</span><span class="l-tram">Tram/metro</span><span class="l-recht">Hemelsbreed</span></div>
+        </div>
+      </div>
+
+      <div class="rechts">
+        <article class="kaart reiskaart">
+          <div class="reis-kop">
+            <div class="reis-tijden"><strong id="r-vertrek"></strong><svg class="i"><use href="#i-pijl"/></svg><strong id="r-aankomst"></strong></div>
+            <div class="reis-duur"><span id="r-duur"></span><small id="r-overstappen"></small></div>
           </div>
-          <div class="reis-duur"><span id="r-duur"></span><small id="r-overstappen"></small></div>
+          <div class="modi" id="r-modi" role="group" aria-label="Vervoermiddelen"></div>
+          <p class="omweg" id="r-omweg"></p>
+          <p class="laat" id="r-laat" hidden></p>
+          <dl class="cijfers">
+            <div><dt>Extra reistijd</dt><dd id="r-extra"></dd></div>
+            <div><dt>Kosten, ongeveer</dt><dd id="r-kosten"></dd></div>
+          </dl>
+          <div class="meter-kop"><b id="r-label"></b><span id="r-score"></span></div>
+          <div class="meter-balk" aria-hidden="true"><div id="r-meter"></div></div>
+        </article>
+
+        <div class="actiebalk" id="actiebalk" hidden>
+          <div class="actiebalk-binnen">
+            <button type="button" class="knop licht icoon" id="opnieuw" aria-label="Andere omweg" title="Andere omweg"><svg class="i"><use href="#i-dobbel"/></svg></button>
+            <button type="button" class="knop licht" id="deel"><svg class="i"><use href="#i-deel"/></svg>Deel</button>
+            <button type="button" class="knop" id="kutter">Nog kutter</button>
+          </div>
         </div>
-        <div class="modi" id="r-modi" aria-label="Vervoermiddelen"></div>
-        <p class="laat" id="r-laat" hidden></p>
 
-        <dl class="cijfers">
-          <div><dt>Extra reistijd</dt><dd id="r-extra"></dd></div>
-          <div><dt>Kosten <abbr title="Schatting: vol tarief, 2e klas, zonder korting">ⓘ</abbr></dt><dd id="r-kosten"></dd></div>
-          <div><dt>Kutheid</dt><dd id="r-score"></dd></div>
-        </dl>
-        <div class="meter-balk" aria-hidden="true"><div id="r-meter"></div></div>
-        <p class="meter-label"><span id="r-label"></span> <span class="omweg" id="r-omweg"></span></p>
-      </article>
-
-      <div class="tabs" role="tablist" aria-label="Details">
-        <button type="button" role="tab" id="tab-reis" aria-controls="paneel-reis" aria-selected="true">Reis</button>
-        <button type="button" role="tab" id="tab-badges" aria-controls="paneel-badges" aria-selected="false">Badges <span class="teller" id="badge-teller"></span></button>
-        <button type="button" role="tab" id="tab-brief" aria-controls="paneel-brief" aria-selected="false">Excuusbrief</button>
-      </div>
-
-      <section class="kaart paneel" id="paneel-reis" role="tabpanel" aria-labelledby="tab-reis">
-        <div class="kaartvak" id="r-kaart" role="img" aria-label="Kaart van je kutreis. Stippellijn: de normale route in vogelvlucht."></div>
-        <svg id="r-vorm" class="vorm" viewBox="0 0 400 220" role="img" aria-label="Schets van de route: stippellijn is normaal, gele lijn is jouw reis" hidden></svg>
-        <div class="legenda" aria-hidden="true"><span class="l-trein">Trein</span><span class="l-bus">Bus</span><span class="l-tram">Tram/metro</span><span class="l-recht">Normaal</span></div>
-        <ol class="stappen" id="r-stappen"></ol>
-      </section>
-
-      <section class="kaart paneel" id="paneel-badges" role="tabpanel" aria-labelledby="tab-badges" hidden>
-        <ul class="badges" id="r-badges"></ul>
-      </section>
-
-      <section class="kaart paneel" id="paneel-brief" role="tabpanel" aria-labelledby="tab-brief" hidden>
-        <div class="brief" id="r-brief"></div>
-        <div class="knoppen">
-          <button type="button" class="knop" id="brief-kopieer">Kopieer</button>
-          <button type="button" class="knop licht" id="brief-plaatje">Als plaatje</button>
-          <button type="button" class="knop licht" id="brief-nieuw">Andere smoes</button>
+        <div class="tabs" role="tablist" aria-label="Details">
+          <button type="button" role="tab" id="tab-reis" aria-controls="paneel-reis" aria-selected="true">Reis</button>
+          <button type="button" role="tab" id="tab-badges" aria-controls="paneel-badges" aria-selected="false" tabindex="-1">Badges <span class="teller" id="badge-teller"></span></button>
+          <button type="button" role="tab" id="tab-brief" aria-controls="paneel-brief" aria-selected="false" tabindex="-1">Excuusbrief</button>
         </div>
-      </section>
-    </section>
 
-    <section class="routes" aria-labelledby="routes-kop">
-    <h2 id="routes-kop">Populaire kutroutes</h2>
-    <ul>
-      <li><a href="/utrecht-amsterdam/">Utrecht → Amsterdam<small>1u53 i.p.v. 26 min</small></a></li>
-      <li><a href="/amsterdam-rotterdam/">Amsterdam → Rotterdam<small>2u58 i.p.v. 43 min</small></a></li>
-      <li><a href="/den-haag-amsterdam/">Den Haag → Amsterdam<small>2u53 i.p.v. 49 min</small></a></li>
-      <li><a href="/rotterdam-den-haag/">Rotterdam → Den Haag<small>1u15 i.p.v. 22 min</small></a></li>
-      <li><a href="/amsterdam-schiphol/">Amsterdam → Schiphol<small>1u24 i.p.v. 15 min</small></a></li>
-      <li><a href="/utrecht-rotterdam/">Utrecht → Rotterdam<small>2u54 i.p.v. 37 min</small></a></li>
-      <li><a href="/utrecht-den-haag/">Utrecht → Den Haag<small>3u28 i.p.v. 39 min</small></a></li>
-      <li><a href="/amsterdam-groningen/">Amsterdam → Groningen<small>7u02 i.p.v. 2u19</small></a></li>
-      <li><a href="/utrecht-eindhoven/">Utrecht → Eindhoven<small>3u24 i.p.v. 50 min</small></a></li>
-      <li><a href="/amsterdam-eindhoven/">Amsterdam → Eindhoven<small>9u39 i.p.v. 1u20</small></a></li>
-      <li><a href="/haarlem-amsterdam/">Haarlem → Amsterdam<small>3u07 i.p.v. 15 min</small></a></li>
-      <li><a href="/leiden-den-haag/">Leiden → Den Haag<small>1u03 i.p.v. 11 min</small></a></li>
-      <li><a href="/utrecht-nijmegen/">Utrecht → Nijmegen<small>2u38 i.p.v. 49 min</small></a></li>
-      <li><a href="/arnhem-utrecht/">Arnhem → Utrecht<small>2u48 i.p.v. 32 min</small></a></li>
-      <li><a href="/amsterdam-zwolle/">Amsterdam → Zwolle<small>4u15 i.p.v. 1u10</small></a></li>
-      <li><a href="/den-haag-zwolle/">Den Haag → Zwolle<small>9u40 i.p.v. 1u31</small></a></li>
-      <li><a href="/groningen-maastricht/">Groningen → Maastricht<small>13u54 i.p.v. 4u11</small></a></li>
-      <li><a href="/amsterdam-almere/">Amsterdam → Almere<small>2u19 i.p.v. 26 min</small></a></li>
-      <li><a href="/rotterdam-breda/">Rotterdam → Breda<small>2u40 i.p.v. 22 min</small></a></li>
-      <li><a href="/amersfoort-amsterdam/">Amersfoort → Amsterdam<small>2u57 i.p.v. 43 min</small></a></li>
-    </ul>
-  </section>
-
-    <section class="uitleg" aria-labelledby="uitleg-kop">
-      <h2 id="uitleg-kop">Hoe werkt het?</h2>
-      <p>Gewone planners zoeken de snelste route. Wij de slechtste: echte trein-, bus- en tramritten, met omwegen en lange overstappen.</p>
-      <div class="faq">
-        <details><summary>Bestaan de routes echt?</summary><p>Ja. Alles komt uit de echte dienstregeling en is te reizen met je OV-chipkaart of bankpas. Je betaalt wel meer.</p></details>
-        <details><summary>Hoe wordt mijn reis slechter?</summary><p>Een omweg via een station waar je nooit wilde zijn, langere overstappen, geen intercity's, en uit alle opties de reis met de hoogste kutheid-score.</p></details>
-        <details><summary>Wat is de kutheid-score?</summary><p>0 tot 100: extra reistijd, overstappen, wachttijd, bussen en een aankomst na middernacht.</p></details>
-        <details><summary>Kloppen de kosten?</summary><p>Het is een schatting op basis van vol tarief, 2e klas, zonder korting. Je echte ritprijs kan afwijken.</p></details>
-        <details><summary>Zijn jullie van NS of 9292?</summary><p>Nee. Dit is een onafhankelijk grapproject zonder band met NS, 9292 of een vervoerder.</p></details>
+        <section class="kaart paneel" id="paneel-reis" role="tabpanel" aria-labelledby="tab-reis"><ol class="stappen" id="r-stappen"></ol></section>
+        <section class="kaart paneel" id="paneel-badges" role="tabpanel" aria-labelledby="tab-badges" hidden><ul class="badges" id="r-badges"></ul></section>
+        <section class="kaart paneel" id="paneel-brief" role="tabpanel" aria-labelledby="tab-brief" hidden>
+          <div class="brief" id="r-brief"></div>
+          <div class="knoppen">
+            <button type="button" class="knop" id="brief-kopieer">Kopieer</button>
+            <button type="button" class="knop licht" id="brief-plaatje">Als plaatje</button>
+            <button type="button" class="knop licht" id="brief-nieuw">Andere smoes</button>
+          </div>
+        </section>
       </div>
     </section>
+
+    <div class="onder">
+
+    
+    </div>
   </main>
 
-  <div class="actiebalk" id="actiebalk" hidden>
-    <div class="actiebalk-binnen">
-      <button type="button" class="knop licht icoon" id="opnieuw" aria-label="Andere kutroute" title="Andere route">🎲</button>
-      <button type="button" class="knop licht" id="deel">Deel</button>
-      <button type="button" class="knop" id="kutter">Nog kutter</button>
-    </div>
-  </div>
-
   <dialog class="sheet" id="deelpaneel" aria-labelledby="deel-kop">
-    <div class="sheet-greep" aria-hidden="true"></div>
     <h2 id="deel-kop">Deel je ellende</h2>
     <div class="sheet-opties">
-      <button type="button" class="optie" id="deel-wa"><span>💬</span>WhatsApp</button>
-      <button type="button" class="optie" id="deel-kaart"><span>🖼️</span>Kaartje</button>
-      <button type="button" class="optie" id="kopieer"><span>🔗</span>Link</button>
+      <button type="button" class="optie" id="deel-wa"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</button>
+      <button type="button" class="optie" id="deel-kaart"><svg class="i"><use href="#i-beeld"/></svg>Kaartje</button>
+      <button type="button" class="optie" id="kopieer"><svg class="i"><use href="#i-link"/></svg>Link</button>
     </div>
     <button type="button" class="knop licht vol" id="deel-sluit">Sluiten</button>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <footer class="kolom">
-    <p>Een grap. Geen band met NS of een andere vervoerder. Check voor vertrek een normale planner.</p>
-    <p class="bronnen">
-      <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Data: Transitous</a> ·
-      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
-      <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> ·
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> ·
-      <a href="https://transitous.org/donate/" target="_blank" rel="noopener">Doneer</a> ·
-      <a id="bron-link" href="https://github.com/wouterhoonakker/maakmijnreisextrakut" target="_blank" rel="noopener">GitHub</a> ·
-      <a href="mailto:hallo@maakmijnreisextrakut.nl">Contact</a>
-    </p>
+  <footer>
+    <div class="breed">
+      <p class="maker">Gemaakt door Wouter. Hopelijk vrolijkt het je op.</p>
+      <p>Een grap, zonder band met NS of een andere vervoerder.</p>
+      <p class="bronnen">
+        <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Reisdata: Transitous</a>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weer: Open-Meteo</a>
+        <a href="https://openfreemap.org/" target="_blank" rel="noopener">Kaart: OpenFreeMap</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        <a href="https://github.com/wouterhoonakker/maakmijnreisextrakut" target="_blank" rel="noopener">Broncode</a>
+        <a href="mailto:hallo@maakmijnreisextrakut.nl">Contact</a>
+      </p>
+    </div>
   </footer>
   <!-- Cloudflare Web Analytics (zonder cookies) --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "07db7eee19d447779c73deb3ae69e361"}'></script>
 </body>
 </html>
-
