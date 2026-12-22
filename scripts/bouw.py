@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Bouwt de homepage, alle routepagina's, de 404 en de sitemap uit templates/pagina.html.
+"""Bouwt de homepage, alle routepagina's, de ranglijst, de 404 en de sitemap uit templates/pagina.html.
 
 Gebruik:  python3 scripts/bouw.py            (gebruikt de cache voor voorbeeldreizen)
           python3 scripts/bouw.py --vers     (haalt alle voorbeeldreizen opnieuw op)
 
-Per route doet het script twee /plan-calls bij Transitous (normaal + kut). De resultaten
+Per route doet het script twee /plan-calls bij Transitous (normaal + kut), soms een paar meer. De resultaten
 komen in scripts/cache.json zodat een herbouw geen API-verkeer kost.
 """
 import datetime as dt
@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -30,39 +31,49 @@ API = "https://api.transitous.org"
 UA = "maakmijnreisextrakut.nl-bouw/1.0 (+https://maakmijnreisextrakut.nl; hallo@maakmijnreisextrakut.nl)"
 TZ = ZoneInfo("Europe/Amsterdam")
 
-# slug, korte naam van, korte naam naar, zoekterm van, zoekterm naar, niveau
+# slug, korte naam van, korte naam naar, stationsnaam van, stationsnaam naar
 ROUTES = [
-    ("utrecht-amsterdam", "Utrecht", "Amsterdam", "Utrecht Centraal", "Amsterdam Centraal", 3),
-    ("amsterdam-rotterdam", "Amsterdam", "Rotterdam", "Amsterdam Centraal", "Rotterdam Centraal", 3),
-    ("den-haag-amsterdam", "Den Haag", "Amsterdam", "Den Haag Centraal", "Amsterdam Centraal", 3),
-    ("rotterdam-den-haag", "Rotterdam", "Den Haag", "Rotterdam Centraal", "Den Haag Centraal", 3),
-    ("amsterdam-schiphol", "Amsterdam", "Schiphol", "Amsterdam Centraal", "Schiphol Airport", 3),
-    ("utrecht-rotterdam", "Utrecht", "Rotterdam", "Utrecht Centraal", "Rotterdam Centraal", 3),
-    ("utrecht-den-haag", "Utrecht", "Den Haag", "Utrecht Centraal", "Den Haag Centraal", 3),
-    ("amsterdam-groningen", "Amsterdam", "Groningen", "Amsterdam Centraal", "Groningen", 3),
-    ("utrecht-eindhoven", "Utrecht", "Eindhoven", "Utrecht Centraal", "Eindhoven Centraal", 3),
-    ("amsterdam-eindhoven", "Amsterdam", "Eindhoven", "Amsterdam Centraal", "Eindhoven Centraal", 3),
-    ("haarlem-amsterdam", "Haarlem", "Amsterdam", "Haarlem", "Amsterdam Centraal", 3),
-    ("leiden-den-haag", "Leiden", "Den Haag", "Leiden Centraal", "Den Haag Centraal", 4),
-    ("utrecht-nijmegen", "Utrecht", "Nijmegen", "Utrecht Centraal", "Nijmegen", 3),
-    ("arnhem-utrecht", "Arnhem", "Utrecht", "Arnhem Centraal", "Utrecht Centraal", 3),
-    ("amsterdam-zwolle", "Amsterdam", "Zwolle", "Amsterdam Centraal", "Zwolle", 3),
-    ("den-haag-zwolle", "Den Haag", "Zwolle", "Den Haag Centraal", "Zwolle", 5),
-    ("groningen-maastricht", "Groningen", "Maastricht", "Groningen", "Maastricht", 5),
-    ("amsterdam-almere", "Amsterdam", "Almere", "Amsterdam Centraal", "Almere Centrum", 3),
-    ("rotterdam-breda", "Rotterdam", "Breda", "Rotterdam Centraal", "Breda", 3),
-    ("amersfoort-amsterdam", "Amersfoort", "Amsterdam", "Amersfoort Centraal", "Amsterdam Centraal", 3),
+    ("utrecht-amsterdam", "Utrecht", "Amsterdam", "Utrecht Centraal", "Amsterdam Centraal"),
+    ("amsterdam-rotterdam", "Amsterdam", "Rotterdam", "Amsterdam Centraal", "Rotterdam Centraal"),
+    ("den-haag-amsterdam", "Den Haag", "Amsterdam", "Den Haag Centraal", "Amsterdam Centraal"),
+    ("rotterdam-den-haag", "Rotterdam", "Den Haag", "Rotterdam Centraal", "Den Haag Centraal"),
+    ("amsterdam-schiphol", "Amsterdam", "Schiphol", "Amsterdam Centraal", "Schiphol Airport"),
+    ("utrecht-rotterdam", "Utrecht", "Rotterdam", "Utrecht Centraal", "Rotterdam Centraal"),
+    ("utrecht-den-haag", "Utrecht", "Den Haag", "Utrecht Centraal", "Den Haag Centraal"),
+    ("amsterdam-groningen", "Amsterdam", "Groningen", "Amsterdam Centraal", "Groningen"),
+    ("utrecht-eindhoven", "Utrecht", "Eindhoven", "Utrecht Centraal", "Eindhoven Centraal"),
+    ("amsterdam-eindhoven", "Amsterdam", "Eindhoven", "Amsterdam Centraal", "Eindhoven Centraal"),
+    ("haarlem-amsterdam", "Haarlem", "Amsterdam", "Haarlem", "Amsterdam Centraal"),
+    ("leiden-den-haag", "Leiden", "Den Haag", "Leiden Centraal", "Den Haag Centraal"),
+    ("utrecht-nijmegen", "Utrecht", "Nijmegen", "Utrecht Centraal", "Nijmegen"),
+    ("arnhem-utrecht", "Arnhem", "Utrecht", "Arnhem Centraal", "Utrecht Centraal"),
+    ("amsterdam-zwolle", "Amsterdam", "Zwolle", "Amsterdam Centraal", "Zwolle"),
+    ("den-haag-zwolle", "Den Haag", "Zwolle", "Den Haag Centraal", "Zwolle"),
+    ("groningen-maastricht", "Groningen", "Maastricht", "Groningen", "Maastricht"),
+    ("amsterdam-almere", "Amsterdam", "Almere", "Amsterdam Centraal", "Almere Centrum"),
+    ("rotterdam-breda", "Rotterdam", "Breda", "Rotterdam Centraal", "Breda"),
+    ("amersfoort-amsterdam", "Amersfoort", "Amsterdam", "Amersfoort Centraal", "Amsterdam Centraal"),
+    ("tilburg-breda", "Tilburg", "Breda", "Tilburg", "Breda"),
+    ("tilburg-utrecht", "Tilburg", "Utrecht", "Tilburg", "Utrecht Centraal"),
+    ("delft-rotterdam", "Delft", "Rotterdam", "Delft", "Rotterdam Centraal"),
+    ("leeuwarden-zwolle", "Leeuwarden", "Zwolle", "Leeuwarden", "Zwolle"),
+    ("enschede-amsterdam", "Enschede", "Amsterdam", "Enschede", "Amsterdam Centraal"),
+    ("maastricht-eindhoven", "Maastricht", "Eindhoven", "Maastricht", "Eindhoven Centraal"),
+    ("hilversum-utrecht", "Hilversum", "Utrecht", "Hilversum", "Utrecht Centraal"),
+    ("dordrecht-rotterdam", "Dordrecht", "Rotterdam", "Dordrecht", "Rotterdam Centraal"),
+    ("alkmaar-amsterdam", "Alkmaar", "Amsterdam", "Alkmaar", "Amsterdam Centraal"),
+    ("apeldoorn-utrecht", "Apeldoorn", "Utrecht", "Apeldoorn", "Utrecht Centraal"),
 ]
 
 TRAAG = ["REGIONAL_RAIL", "SUBURBAN", "BUS", "TRAM", "SUBWAY", "FERRY"]
-SNEL = ["HIGHSPEED_RAIL", "LONG_DISTANCE", "REGIONAL_RAIL", "SUBURBAN", "BUS", "TRAM", "SUBWAY", "FERRY"]
-BUS = ["BUS", "TRAM", "SUBWAY", "FERRY"]
-# Gelijk aan NIVEAUS in public/kut.js
-NIVEAU = {
-    3: dict(vias=1, extra=lambda d: (max(15, 0.6 * d), max(60, 1.5 * d)), stay=18, plus=8, factor=1.5, modes=TRAAG),
-    4: dict(vias=1, extra=lambda d: (max(10, 0.3 * d), max(40, 0.8 * d)), stay=10, plus=8, factor=1.5, modes=BUS, nood=TRAAG),
-    5: dict(vias=2, extra=lambda d: (max(90, 1.8 * d), max(240, 3.5 * d)), stay=25, plus=12, factor=2.5, modes=TRAAG),
-}
+GEWOON = ["LONG_DISTANCE", *TRAAG]  # zelfde als OV_MODES in public/kut.js: geen ICE, geen FlixBus
+# Alle voorbeelden op niveau "Echt kut" (3), gelijk aan NIVEAUS[3] in public/kut.js.
+NIVEAU = 3
+STAY, PLUS, FACTOR = 18, 8, 1.5
+
+
+def omweg_venster(d):
+    return max(15, 0.6 * d), max(60, 1.5 * d)
 
 
 # ---------------------------------------------------------------- helpers
@@ -95,36 +106,58 @@ def omweg_stations():
     return [json.loads(regel.strip().rstrip(",")) for regel in tekst.splitlines() if regel.strip().startswith("{")]
 
 
+def kale_naam(naam):
+    return re.sub(r"[^a-z0-9]+", " ", naam.lower()).strip()
+
+
+def treinstations(term):
+    return [g for g in get("/api/v1/geocode", text=term, type="STOP")
+            if g.get("type") == "STOP" and g.get("country") == "NL" and "REGIONAL_RAIL" in (g.get("modes") or [])]
+
+
 def zoek_station(term):
-    for g in get("/api/v1/geocode", text=term, type="STOP"):
-        if g.get("type") == "STOP" and g.get("country") == "NL" and "REGIONAL_RAIL" in (g.get("modes") or []) and g["name"].lower() == term.lower():
-            return {"naam": g["name"], "place": g["id"], "lat": round(g["lat"], 5), "lon": round(g["lon"], 5), "type": "STOP"}
+    for g in treinstations(term):
+        if kale_naam(g["name"]) == kale_naam(term):
+            return {"naam": term, "place": g["id"], "lat": round(g["lat"], 5), "lon": round(g["lon"], 5), "type": "STOP"}
     raise SystemExit(f"Geen station gevonden voor {term!r}")
 
 
-def kies_omwegen(van, naar, niveau, seed):
-    cfg = NIVEAU[niveau]
+def ververs_stations():
+    """Halte-ID's bij Transitous veranderen soms. Zoek ze opnieuw op en schrijf stations.js."""
+    def nieuw(s):
+        dichtbij = [g for g in treinstations(s["n"]) if km(g, s) < 1.5]
+        if any(g["id"] == s["id"] for g in dichtbij):
+            return s
+        if not dichtbij:
+            print(f"  ! {s['n']} niet teruggevonden, vervalt als omweg")
+            return None
+        g = min(dichtbij, key=lambda g: km(g, s))
+        print(f"  ~ {s['n']}: {s['id']} → {g['id']}")
+        return {**s, "id": g["id"]}
+
+    with ThreadPoolExecutor(4) as pool:
+        stations = [s for s in pool.map(nieuw, omweg_stations()) if s]
+    (PUBLIC / "stations.js").write_text(
+        "// Omwegstations: naam, Transitous stop-id, coördinaten. Bijgewerkt door scripts/bouw.py --vers\n"
+        "export const OMWEG_STATIONS = [\n"
+        + ",\n".join("  " + json.dumps(s, ensure_ascii=False) for s in stations) + "\n];\n")
+
+
+def kies_omweg(van, naar, seed):
     r = random.Random(seed)
     d = km(van, naar)
-    lo, hi = cfg["extra"](d)
+    lo, hi = omweg_venster(d)
     kandidaten = [s for s in omweg_stations() if km(s, van) > 6 and km(s, naar) > 6]
-    if cfg["vias"] == 1:
-        goed = [s for s in kandidaten if lo <= km(van, s) + km(s, naar) - d <= hi]
-        pool = goed or sorted(kandidaten, key=lambda s: abs(km(van, s) + km(s, naar) - d - lo))[:5]
-        return [r.choice(pool)]
-    beste, afstand = None, float("inf")
-    for _ in range(400):
-        a, b = r.choice(kandidaten), r.choice(kandidaten)
-        if a is b or km(a, b) < 15:
-            continue
-        v1, v2 = (a, b) if km(van, a) <= km(van, b) else (b, a)
-        extra = km(van, v1) + km(v1, v2) + km(v2, naar) - d
-        if lo <= extra <= hi:
-            return [v1, v2]
-        x = lo - extra if extra < lo else extra - hi
-        if x < afstand:
-            beste, afstand = [v1, v2], x
-    return beste
+    omrijden = lambda s: km(van, s) + km(s, naar) - d
+    goed = [s for s in kandidaten if lo <= omrijden(s) <= hi]
+    return r.choice(goed or sorted(kandidaten, key=lambda s: abs(omrijden(s) - lo))[:5])
+
+
+def reisdag():
+    """Een gewone dinsdag, minstens twee weken vooruit (dus niet in de kerstdagen)."""
+    d = dt.datetime.now(TZ) + dt.timedelta(days=14)
+    d += dt.timedelta(days=(1 - d.weekday()) % 7)
+    return d.replace(hour=8, minute=0, second=0, microsecond=0)
 
 
 def plan(van, naar, tijd, modes, vias=(), stay=0, plus=0, factor=1.0, aantal=5):
@@ -133,7 +166,7 @@ def plan(van, naar, tijd, modes, vias=(), stay=0, plus=0, factor=1.0, aantal=5):
     if vias:
         p["via"] = ",".join(v["id"] for v in vias)
         p["viaMinimumStay"] = ",".join(str(stay) for _ in vias)
-    time.sleep(1.5)  # rustig aan voor de vrijwilligers van Transitous
+    time.sleep(0.5)  # rustig aan voor de vrijwilligers van Transitous
     return get("/api/v5/plan", **p).get("itineraries", [])
 
 
@@ -158,7 +191,7 @@ def leg_afstand(l):
     return sum(km(pts[i - 1], pts[i]) for i in range(1, len(pts))) * 1.1
 
 
-def kosten(it, van, naar):
+def kosten(it):
     ov = [l for l in it["legs"] if l["mode"] not in ("WALK", "BIKE", "CAR")]
     trein = lambda l: "RAIL" in l["mode"] or l["mode"] == "SUBURBAN"
     tijd = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
@@ -172,31 +205,39 @@ def kosten(it, van, naar):
         else:
             ritten.append({"trein": trein(l), "km": leg_afstand(l)})
     totaal = sum(trein_prijs(r["km"]) if r["trein"] else bus_prijs(r["km"]) for r in ritten)
-    d = km(van, naar)
-    normaal = trein_prijs(d * 1.2) if d > 12 else bus_prijs(d * 1.3)
-    return {"totaal": round(totaal, 1), "normaal": round(normaal, 1), "extra": round(max(0, totaal - normaal), 1), "ritten": len(ritten)}
+    return round(totaal, 1)
 
 
 def euro(x):
     return f"€ {x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def samenvatting(it, vias):
+TREINSOORT = [(r"sprinter|spr\b|s\s?\d", "Sprinter"), (r"intercity|icd?\b|icd?\s?\d|ecc?\b|eurocity", "Intercity"),
+              (r"(rs|rb|stoptrein)\s?\d*", "Stoptrein"), (r"(re|sneltrein)\s?\d*", "Sneltrein")]
+
+
+def trein_naam(naam):
+    """Zelfde vertaling als naamVan() in public/kut.js: S45 wordt Sprinter."""
+    return next((soort for patroon, soort in TREINSOORT if re.match(patroon, naam, re.I)), naam or "Trein")
+
+
+def samenvatting(it):
     legs = [l for l in it["legs"] if l["mode"] not in ("WALK", "BIKE", "CAR")]
     stappen, langste = [], (0, "")
     for i, l in enumerate(legs):
         naam = l.get("displayName") or l.get("routeShortName") or ""
-        icoon = {"BUS": f"🚌 Bus {naam}", "TRAM": f"🚊 Tram {naam}", "SUBWAY": f"🚇 Metro {naam}", "FERRY": "⛴️ Veer"}.get(l["mode"], f"🚆 {naam or 'Trein'}")
+        soort = {"BUS": "bus", "TRAM": "tram", "SUBWAY": "metro", "FERRY": "veer"}.get(l["mode"], "trein")
+        wat = trein_naam(naam) if soort == "trein" else f"{soort.capitalize()} {naam}".strip()
         start = dt.datetime.fromisoformat(l["startTime"].replace("Z", "+00:00")).astimezone(TZ)
-        stappen.append({"tijd": start.strftime("%H:%M"), "wat": icoon.strip(), "van": nette_naam(l["from"]["name"]), "naar": nette_naam(l["to"]["name"])})
+        stappen.append({"tijd": start.strftime("%H:%M"), "soort": soort, "wat": wat, "van": nette_naam(l["from"]["name"]), "naar": nette_naam(l["to"]["name"])})
         if i + 1 < len(legs):
-            wacht = (dt.datetime.fromisoformat(legs[i + 1]["startTime"].replace("Z", "+00:00")) - dt.datetime.fromisoformat(l["endTime"].replace("Z", "+00:00"))).seconds // 60
+            wacht = (dt.datetime.fromisoformat(legs[i + 1]["startTime"].replace("Z", "+00:00")) - dt.datetime.fromisoformat(l["endTime"].replace("Z", "+00:00"))).total_seconds() / 60
+            wacht = round(wacht)
             if wacht > langste[0]:
                 langste = (wacht, nette_naam(l["to"]["name"]))
     return {
         "duur": round(it["duration"] / 60),
         "overstappen": it["transfers"],
-        "vias": [v["n"] for v in vias],
         "wacht": langste[0],
         "wachtWaar": langste[1],
         "stappen": stappen,
@@ -205,42 +246,36 @@ def samenvatting(it, vias):
 
 
 def bereken(route, cache, vers):
-    slug, _, _, tvan, tnaar, niveau = route
-    if not vers and slug in cache and "kosten" in cache[slug]:
+    slug, _, _, tvan, tnaar = route
+    if not vers and slug in cache:
         return cache[slug]
-    print(f"  → {slug}: reizen ophalen…", flush=True)
     van, naar = zoek_station(tvan), zoek_station(tnaar)
-    morgen = (dt.datetime.now(TZ) + dt.timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
-    tijd = morgen.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    vertrek = reisdag()
+    tijd = vertrek.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    snel = plan(van, naar, tijd, SNEL, aantal=3)
-    normaal = min(round(i["duration"] / 60) for i in snel)
+    snelste = min(plan(van, naar, tijd, GEWOON, aantal=3), key=lambda i: i["duration"])
 
-    cfg = NIVEAU[niveau]
-    vias = kies_omwegen(van, naar, niveau, int(hashlib.md5(slug.encode()).hexdigest(), 16) % 10**9)
-    pogingen = [(vias, cfg["modes"])]
-    if vias:
-        pogingen.append((vias[:-1], cfg["modes"]))
-    if cfg.get("nood"):
-        pogingen.append(([], cfg["nood"]))
-    kut, gebruikt = None, []
-    for v, modes in pogingen:
-        its = [i for i in plan(van, naar, tijd, modes, v, cfg["stay"], cfg["plus"], cfg["factor"]) if not any(l["mode"] == "COACH" for l in i["legs"])]
-        vroeg = [i for i in its if dt.datetime.fromisoformat(i["startTime"].replace("Z", "+00:00")) <= morgen + dt.timedelta(minutes=75)]
-        its = vroeg or its
+    kut = via = None
+    for poging in range(3):  # soms is een omwegstation die dag niet bereikbaar
+        via = kies_omweg(van, naar, f"{slug}-{poging}")
+        its = [i for i in plan(van, naar, tijd, TRAAG, [via], STAY, PLUS, FACTOR) if not any(l["mode"] == "COACH" for l in i["legs"])]
+        op_tijd = [i for i in its if dt.datetime.fromisoformat(i["startTime"].replace("Z", "+00:00")) <= vertrek + dt.timedelta(minutes=75)]
         if its:
-            kut = max(its, key=lambda i: i["duration"] / 60 + 10 * i["transfers"])
-            gebruikt = v
+            kut = max(op_tijd or its, key=lambda i: i["duration"] / 60 + 10 * i["transfers"])
             break
     if not kut:
         raise SystemExit(f"Geen kutreis gevonden voor {slug}")
-    data = {"van": van, "naar": naar, "niveau": niveau, "normaal": normaal, "datum": morgen.date().isoformat(),
-            "kosten": kosten(kut, van, naar), **samenvatting(kut, gebruikt)}
+    k, n = kosten(kut), kosten(snelste)
+    data = {"van": van, "naar": naar, "normaal": round(snelste["duration"] / 60), "normaalOverstappen": snelste["transfers"],
+            "datum": vertrek.date().isoformat(), "gemaakt": dt.date.today().isoformat(),
+            "kosten": {"totaal": k, "normaal": n, "extra": round(max(0, k - n), 1)},
+            "via": {"naam": via["n"], "lat": via["lat"], "lon": via["lon"]}, **samenvatting(kut)}
     cache[slug] = data
     return data
 
 
 # ---------------------------------------------------------------- HTML
+H1 = "<h1>Plan je reis.<br><span>Maar dan extra kut.</span></h1>"
 DAGEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
 MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"]
 
@@ -272,109 +307,208 @@ def zet_head(pagina, titel, beschrijving, url, ld, robots="index, follow, max-im
     return pagina
 
 
-def routes_lijst(data, behalve=None):
-    items = []
-    for slug, kvan, knaar, *_ in ROUTES:
-        if slug == behalve:
-            continue
-        r = data[slug]
-        items.append(f'<li><a href="/{slug}/">{e(kvan)} → {e(knaar)}<small>{duur(r["duur"])} i.p.v. {duur(r["normaal"])}</small></a></li>')
-    return ('<section class="routes" aria-labelledby="routes-kop">\n    <h2 id="routes-kop">Populaire kutroutes</h2>\n    <ul>\n      '
-            + "\n      ".join(items) + "\n    </ul>\n  </section>")
+def icoon(naam):
+    return f'<svg class="i" aria-hidden="true"><use href="#i-{naam}"/></svg>'
 
 
-INTRO = [
-    "Normaal {normaal}. Bij ons <b>{kut}</b>{via}, met {ov} en {wacht}.",
-    "Een gewone planner doet {normaal}. Wij maken er <b>{kut}</b> van{via}, met {ov} en {wacht}.",
-    "Kan in {normaal}. Moet niet. Onze route: <b>{kut}</b>{via}, met {ov} en {wacht}.",
-]
+def versioneer(template):
+    """Zet een vingerafdruk van de inhoud achter elke css/js-URL. Cloudflare laat browsers die bestanden
+    uren bewaren; zonder dit krijgt een terugkerende bezoeker nieuwe HTML met oude opmaak."""
+    def v(naam):
+        return f"/{naam}?v={hashlib.sha256((PUBLIC / naam).read_bytes()).hexdigest()[:10]}"
+    modules = sorted(f.name for f in PUBLIC.glob("*.js") if f.name != "app.js")
+    # De import map stuurt "./kut.js" in de modules naar de versie-URL.
+    kaart = json.dumps({"imports": {f"/{m}": v(m) for m in modules}})
+    scripts = "\n  ".join([f'<script type="importmap">{kaart}</script>', *(f'<link rel="modulepreload" href="{v(m)}">' for m in modules),
+                           f'<script type="module" src="{v("app.js")}"></script>'])
+    assert 'href="/style.css"' in template and "<!--SCRIPTS-->" in template
+    return template.replace('href="/style.css"', f'href="{v("style.css")}"', 1).replace("<!--SCRIPTS-->", scripts, 1)
 
 
-def route_pagina(template, route, data, alle):
+def zonder_app(pagina):
+    """Pagina's zonder planner: alles tussen <!--APP--> en <!--/APP--> eruit."""
+    return re.sub(r"[ \t]*<!--APP-->.*?<!--/APP-->\n?", "", pagina, flags=re.S)
+
+
+def opruimen(pagina):
+    return re.sub(r"[ \t]*<!--/?(APP|FAQ|KRUIMEL|ONDERKOP|INHOUD)-->\n?", "", pagina)
+
+
+def zet_h1(pagina, regel1, regel2):
+    assert H1 in pagina, "h1 in templates/pagina.html is veranderd, pas H1 in bouw.py aan"
+    return pagina.replace(H1, f"<h1>{regel1}<br><span>{regel2}</span></h1>", 1)
+
+
+def kruimel(naam):
+    return f'<nav class="kruimel" aria-label="Kruimelpad"><a href="/">Planner</a> › <a href="/ranglijst/">Ranglijst</a> › {e(naam)}</nav>'
+
+
+def faq_ld(pagina):
+    """FAQ-data voor zoekmachines, rechtstreeks uit de zichtbare vragen. Kan dus nooit uit de pas lopen."""
+    vragen = re.findall(r"<summary>(.*?)</summary><p>(.*?)</p>", pagina, re.S)
+    assert vragen, "geen FAQ gevonden in het sjabloon"
+    return {"@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": html.unescape(v), "acceptedAnswer": {"@type": "Answer", "text": html.unescape(a)}} for v, a in vragen]}
+
+
+def keer(r):
+    return f"{r['duur'] / r['normaal']:.1f}".replace(".", ",")
+
+
+def gerangschikt(data):
+    namen = {r[0]: (r[1], r[2]) for r in ROUTES}
+    return sorted(((slug, *namen[slug], r) for slug, r in data.items() if slug in namen), key=lambda x: -x[3]["duur"] / x[3]["normaal"])
+
+
+def routelijst(rijen, kop, kop_id):
+    items = "\n".join(f'          <li><a href="/{slug}/">{e(van)} → {e(naar)}<span>{duur(r["duur"])}</span>{icoon("verder")}</a></li>' for slug, van, naar, r in rijen)
+    return f"""<section class="blok" aria-labelledby="{kop_id}">
+        <h2 id="{kop_id}">{kop}</h2>
+        <ul class="routelijst">
+{items}
+        </ul>
+        <p class="alle"><a href="/ranglijst/">Bekijk de hele ranglijst</a></p>
+      </section>"""
+
+
+def verwant(slug, van, naar, data):
+    """Routes met dezelfde steden eerst, dan de kutste van het land."""
+    rijen = [x for x in gerangschikt(data) if x[0] != slug]
+    return sorted(rijen, key=lambda x: -len({van, naar} & {x[1], x[2]}))[:6]
+
+
+def route_pagina(template, route, data):
     slug, kvan, knaar, *_ = route
     r = data[slug]
-    url = f"{SITE}/{slug}/"
-    via = f" via <b>{e(' en '.join(r['vias']))}</b>" if r["vias"] else ""
+    url, via, k = f"{SITE}/{slug}/", r["via"]["naam"], r["kosten"]
     ov = "1 overstap" if r["overstappen"] == 1 else f"{r['overstappen']} overstappen"
-    wacht = f"{r['wacht']} min wachten in {e(r['wachtWaar'])}" if r["wacht"] >= 5 else "geen tijd om te plassen"
-    intro = INTRO[int(hashlib.md5(slug.encode()).hexdigest(), 16) % len(INTRO)].format(
-        van=e(r["van"]["naam"]), naar=e(r["naar"]["naam"]), normaal=duur(r["normaal"]), kut=duur(r["duur"]), via=via, ov=ov, wacht=wacht)
-    bus = " Zonder één trein, uiteraard." if r["niveau"] == 4 else ""
-    k = r["kosten"]
-    geld = (f" Kosten: ± {euro(k['totaal'])} (+{euro(k['extra'])})." if k["extra"] >= 0.5 else f" Kosten: ± {euro(k['totaal'])}.")
-    stappen = "\n        ".join(f'<li><time>{s["tijd"]}</time><span>{e(s["wat"])} · {e(s["van"])} → {e(s["naar"])}</span></li>' for s in r["stappen"])
-    sectie = f'''<section class="kaart route-intro" aria-labelledby="route-kop">
-      <h2 id="route-kop">{e(kvan)} → {e(knaar)}: de kutste route</h2>
-      <p>{intro}{bus}{geld}</p>
-      <ol class="voorbeeld">
-        {stappen}
-      </ol>
-      <p class="klein">Voorbeeld van {datum_nl(r["datum"])}, 08:00. Kosten zijn een schatting. Plan hierboven je eigen kutreis.</p>
-    </section>'''
+    extra = r["duur"] - r["normaal"]
 
-    titel = f"{kvan} naar {knaar} met omweg: {duur(r['duur'])} i.p.v. {duur(r['normaal'])} · Maak mijn reis extra kut"
-    beschrijving = (f"Van {kvan} naar {knaar} met het OV in {duur(r['duur'])} in plaats van {duur(r['normaal'])}?"
-                    f"{' Via ' + ' en '.join(r['vias']) + ',' if r['vias'] else ''} met {ov}. Plan de langste, kutste reis met omwegen en stoptreinen.")
-    ld = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {"@type": "WebPage", "@id": url, "url": url, "name": titel, "description": beschrijving, "inLanguage": "nl-NL",
-             "isPartOf": {"@id": f"{SITE}/#site"}},
-            {"@type": "BreadcrumbList", "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Maak mijn reis extra kut", "item": f"{SITE}/"},
-                {"@type": "ListItem", "position": 2, "name": f"{kvan} → {knaar}", "item": url}]},
-        ],
-    }
-    p = zet_head(template, titel, beschrijving, url, ld)
-    p = p.replace("<h1>Plan je reis.<br><span>Maar dan extra kut.</span></h1>",
-                  f"<h1>{e(kvan)} → {e(knaar)}.<br><span>Maar dan extra kut.</span></h1>", 1)
-    prefill = {"van": r["van"], "naar": r["naar"], "k": r["niveau"]}
+    stappen = "\n".join(
+        f'            <li><time>{s["tijd"]}</time><span>{e(s["van"])} → {e(s["naar"])}</span><span class="m {s["soort"]}">{icoon(s["soort"])}{e(s["wat"])}</span></li>'
+        for s in r["stappen"])
+    wacht = f" Onderweg wacht je {r['wacht']} minuten in {e(r['wachtWaar'])}." if r["wacht"] >= 5 else ""
+    sectie = f"""<section class="blok" aria-labelledby="route-kop">
+        <h2 id="route-kop">Van {e(kvan)} naar {e(knaar)} via {e(via)}</h2>
+        <p>De snelste reis van {e(kvan)} naar {e(knaar)} duurt {duur(r["normaal"])}. Wij doen er {duur(extra)} langer over.{wacht}</p>
+        <div class="kaart">
+          <table class="vergelijk">
+            <thead><tr><td></td><th scope="col">Normaal</th><th scope="col">Extra kut</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Reistijd</th><td>{duur(r["normaal"])}</td><td>{duur(r["duur"])}</td></tr>
+              <tr><th scope="row">Overstappen</th><td>{r["normaalOverstappen"]}</td><td>{r["overstappen"]}</td></tr>
+              <tr><th scope="row">Kosten, ongeveer</th><td>{euro(k["normaal"])}</td><td>{euro(k["totaal"])}</td></tr>
+            </tbody>
+          </table>
+          <ol class="voorbeeld">
+{stappen}
+          </ol>
+          <p class="klein">Voorbeeld voor {datum_nl(r["datum"])}, vertrek vanaf 08:00. Kosten zijn een schatting: vol tarief, 2e klas.</p>
+        </div>
+      </section>"""
+
+    titel = f"Van {kvan} naar {knaar} met het OV: {duur(r['duur'])} in plaats van {duur(r['normaal'])}"
+    beschrijving = (f"Trein van {kvan} naar {knaar}? Dat kan in {duur(r['normaal'])}, maar ook in {duur(r['duur'])} via {via}, met {ov}. "
+                    "Echt te reizen. Plan zelf een nog kuttere reis.")
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "@id": url, "url": url, "name": titel, "description": beschrijving, "inLanguage": "nl-NL",
+         "dateModified": r["gemaakt"], "isPartOf": {"@id": f"{SITE}/#site"}},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Planner", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "Ranglijst", "item": f"{SITE}/ranglijst/"},
+            {"@type": "ListItem", "position": 3, "name": f"{kvan} – {knaar}", "item": url}]}]}
+    p = zet_h1(zet_head(template, titel, beschrijving, url, ld), f"Van {e(kvan)} naar {e(knaar)}.", "Maar dan extra kut.")
+    prefill = {"van": r["van"], "naar": r["naar"], "k": NIVEAU}
     p = p.replace('<form id="form" class="planner"', f'<form id="form" class="planner" data-prefill="{e(json.dumps(prefill, ensure_ascii=False))}"', 1)
-    p = p.replace("<!--ROUTE-INTRO-->", sectie, 1)
-    p = p.replace("<!--ROUTES-->", routes_lijst(alle, behalve=slug), 1)
-    return p
+    p = p.replace("<!--KRUIMEL-->", kruimel(f"{kvan} – {knaar}"), 1)
+    p = p.replace("<!--INHOUD-->", sectie + "\n\n      " + routelijst(verwant(slug, kvan, knaar, data), "Ook kut", "ook-kop"), 1)
+    # De algemene FAQ hoort bij de homepage, niet 30 keer dezelfde tekst.
+    p = re.sub(r"<!--FAQ-->.*?<!--/FAQ-->", "", p, flags=re.S)
+    return opruimen(p)
+
+
+def ranglijst_pagina(template, data):
+    rijen = gerangschikt(data)
+    slug, van, naar, r = rijen[0]
+    url = f"{SITE}/ranglijst/"
+    tabel = "\n".join(
+        f'            <tr><td class="nr">{i}</td><th scope="row"><a href="/{s}/">{e(v)} → {e(n)}</a><small>via {e(x["via"]["naam"])}</small></th>'
+        f'<td class="smal-weg">{duur(x["normaal"])}</td><td class="smal-weg">{duur(x["duur"])}</td><td>{keer(x)}×</td></tr>'
+        for i, (s, v, n, x) in enumerate(rijen, 1))
+    titel = "De kutste treinreizen van Nederland: de ranglijst"
+    beschrijving = f"{len(rijen)} bekende OV-trajecten, expres verkeerd gereisd. Op 1: {van} naar {naar}, {duur(r['duur'])} in plaats van {duur(r['normaal'])}. Allemaal echt te reizen."
+    inhoud = f"""<section class="blok" aria-label="Ranglijst">
+        <div class="kaart">
+          <table class="vergelijk">
+            <thead><tr><td class="nr"></td><th scope="col">Traject</th><th scope="col" class="smal-weg">Normaal</th><th scope="col" class="smal-weg">Extra kut</th><th scope="col">Langer</th></tr></thead>
+            <tbody>
+{tabel}
+            </tbody>
+          </table>
+        </div>
+        <p class="klein">Zo is er gemeten: de snelste reis tegenover één omweg op niveau "Echt kut", met vertrek vanaf 08:00 op {datum_nl(r["datum"])}. Het omwegstation is geloot. Dienstregeling via Transitous. Neem de cijfers gerust over, met een link naar deze pagina.</p>
+      </section>"""
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "@id": url, "url": url, "name": titel, "description": beschrijving, "inLanguage": "nl-NL",
+         "dateModified": max(x[3]["gemaakt"] for x in rijen), "isPartOf": {"@id": f"{SITE}/#site"}},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Planner", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "Ranglijst", "item": url}]},
+        {"@type": "ItemList", "name": titel, "numberOfItems": len(rijen), "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": f"{v} naar {n}", "url": f"{SITE}/{s}/"} for i, (s, v, n, _) in enumerate(rijen, 1)]}]}
+    p = zonder_app(zet_head(template, titel, beschrijving, url, ld))
+    p = zet_h1(p, "De kutste treinreizen", "van Nederland.")
+    p = p.replace("<!--ONDERKOP-->", f'<p class="onderkop">Van {e(van)} naar {e(naar)} kan in {duur(r["normaal"])}. Wij maakten er {duur(r["duur"])} van.</p>\n        <a class="knop" href="/">Plan je eigen kutreis{icoon("pijl")}</a>', 1)
+    p = p.replace("<!--INHOUD-->", inhoud, 1)
+    p = p.replace('<a class="navlink" href="/ranglijst/">Ranglijst</a>', '<a class="navlink" href="/">Planner</a>', 1)
+    p = re.sub(r"<!--FAQ-->.*?<!--/FAQ-->", "", p, flags=re.S)
+    return opruimen(p)
 
 
 def main():
     vers = "--vers" in sys.argv
     template = TEMPLATE.read_text()
-    for marker in ("<!--ROUTE-INTRO-->", "<!--ROUTES-->"):
-        assert marker in template, f"{marker} ontbreekt in {TEMPLATE}"
+    for marker in ("<!--KRUIMEL-->", "<!--ONDERKOP-->", "<!--INHOUD-->", "<!--FAQ-->"):
+        assert template.count(marker) == 1, f"{marker} hoort precies één keer in {TEMPLATE}"
+    if vers:
+        ververs_stations()
     cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
-    data = {}
-    for route in ROUTES:
-        data[route[0]] = bereken(route, cache, vers)
-        CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1))
+    with ThreadPoolExecutor(3) as pool:
+        resultaten = list(pool.map(lambda r: bereken(r, cache, vers), ROUTES))
+    data = {r[0]: d for r, d in zip(ROUTES, resultaten)}
+    CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+
+    template = versioneer(template)
 
     # homepage
-    home = template.replace("<!--ROUTE-INTRO-->", "", 1).replace("<!--ROUTES-->", routes_lijst(data), 1)
-    (PUBLIC / "index.html").write_text(home)
+    home = template.replace("<!--INHOUD-->", routelijst(gerangschikt(data)[:5], "De kutste routes van Nederland", "routes-kop"), 1)
+    home = re.sub(r"\n    \]\n  \}\n  </script>", lambda m: ",\n      " + json.dumps(faq_ld(template), ensure_ascii=False) + m.group(0), home, count=1)
+    (PUBLIC / "index.html").write_text(opruimen(home))
 
-    # routepagina's
-    for route in ROUTES:
-        map_ = PUBLIC / route[0]
-        map_.mkdir(exist_ok=True)
-        (map_ / "index.html").write_text(route_pagina(template, route, data, data))
+    # routepagina's en ranglijst
+    paginas = {r[0]: route_pagina(template, r, data) for r in ROUTES}
+    paginas["ranglijst"] = ranglijst_pagina(template, data)
+    for slug, inhoud in paginas.items():
+        (PUBLIC / slug).mkdir(exist_ok=True)
+        (PUBLIC / slug / "index.html").write_text(inhoud)
 
     # 404
     p404 = zet_head(template, "Pagina niet gevonden · Maak mijn reis extra kut",
                     "Deze pagina nam een omweg via Roodeschool en is nooit aangekomen.", None, None, robots="noindex")
-    p404 = p404.replace("<h1>Plan je reis.<br><span>Maar dan extra kut.</span></h1>",
-                        "<h1>404. Deze pagina nam een omweg<br><span>via Roodeschool en kwam nooit aan.</span></h1>", 1)
-    p404 = p404.replace("<!--ROUTE-INTRO-->", "", 1).replace("<!--ROUTES-->", routes_lijst(data), 1)
-    (PUBLIC / "404.html").write_text(p404)
+    p404 = re.sub(r'  <script type="application/ld\+json">.*?</script>\n', "", p404, flags=re.S)
+    p404 = zet_h1(p404, "Deze pagina nam een omweg", "en kwam nooit aan.")
+    (PUBLIC / "404.html").write_text(opruimen(re.sub(r"<!--FAQ-->.*?<!--/FAQ-->", "", p404, flags=re.S)))
 
-    # gegenereerde routemappen niet in git
-    (PUBLIC / ".gitignore").write_text("# Gegenereerd door scripts/bouw.py\n" + "".join(f"/{r[0]}/\n" for r in ROUTES))
+    # gegenereerde mappen niet in git
+    (PUBLIC / ".gitignore").write_text("# Gegenereerd door scripts/bouw.py\n" + "".join(f"/{slug}/\n" for slug in paginas))
 
     # sitemap
-    vandaag = dt.date.today().isoformat()
-    urls = [(f"{SITE}/", "1.0")] + [(f"{SITE}/{r[0]}/", "0.8") for r in ROUTES]
+    nieuwste = max(d["gemaakt"] for d in data.values())
+    urls = [(f"{SITE}/", dt.date.today().isoformat()), (f"{SITE}/ranglijst/", nieuwste)] + [(f"{SITE}/{slug}/", d["gemaakt"]) for slug, d in data.items()]
     (PUBLIC / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{u}</loc><lastmod>{vandaag}</lastmod><changefreq>weekly</changefreq><priority>{p}</priority></url>\n" for u, p in urls)
-        + "</urlset>\n")
-    print(f"Klaar: homepage, {len(ROUTES)} routepagina's, 404 en sitemap.")
+        + "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls) + "</urlset>\n")
+    print(f"Klaar: homepage, {len(ROUTES)} routepagina's, ranglijst, 404 en sitemap.")
 
 
 if __name__ == "__main__":
